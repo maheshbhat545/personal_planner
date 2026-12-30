@@ -2521,7 +2521,10 @@
       unsubscribeSnapshot = onSnapshot(
         stateDocRef,
         (snap) => {
+          if (snap.metadata.hasPendingWrites) return;
           if (snap.exists() && snap.data()?.payload) {
+            const payloadStr = snap.data().payload;
+            if (payloadStr === JSON.stringify(state)) return;
             try {
               const remote = JSON.parse(snap.data().payload);
               if (remote && typeof remote === 'object') {
