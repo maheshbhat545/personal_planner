@@ -150,8 +150,15 @@
         </div>
       </div>
 
-      <!-- Backup Controls -->
+      <!-- Sync Status, Google Sign-In & Backup Controls -->
       <div class="flex items-center gap-1.5">
+        <span id="sync-status" class="text-[11px] font-mono text-espresso-muted px-2 py-1 rounded-lg bg-parchment/70 border border-borderwarm hidden sm:inline-flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-caramel"></span>
+          Connecting...
+        </span>
+        <button id="btn-google-auth" class="px-2.5 py-1.5 text-xs font-medium text-espresso bg-white hover:bg-parchment/60 border border-borderwarm rounded-lg transition-colors flex items-center gap-1.5">
+          <span id="auth-btn-label">Sign in</span>
+        </button>
         <button id="btn-export" title="Export backup as JSON" class="px-2.5 py-1.5 text-xs font-medium text-espresso-muted hover:text-espresso bg-white hover:bg-parchment/60 border border-borderwarm rounded-lg transition-colors flex items-center gap-1.5">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -290,7 +297,7 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Left Column: Priorities, To-Dos, Notes -->
+        <!-- Left Column: Priorities, Weekly To-Dos, Notes -->
         <div class="lg:col-span-7 space-y-6">
           <!-- Top 3 Priorities -->
           <div class="bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
@@ -298,15 +305,13 @@
             <div id="priorities-list" class="space-y-2.5"></div>
           </div>
 
-          <!-- To-Do List (Valid for the Week) -->
+          <!-- Weekly To-Do List -->
           <div class="bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <h3 class="text-xs uppercase tracking-wider font-semibold text-espresso-muted">To-Do List</h3>
-                <p id="todo-week-label" class="text-[10px] font-mono text-espresso-muted mt-0.5">Valid for this week</p>
-              </div>
+            <div class="flex items-center justify-between mb-1">
+              <h3 class="text-xs uppercase tracking-wider font-semibold text-espresso-muted">To-Do List</h3>
               <span id="todo-count" class="text-[11px] font-mono text-espresso-muted">0 remaining</span>
             </div>
+            <p id="todo-week-label" class="text-[11px] font-mono text-caramel mb-3">Valid for this week</p>
             <form id="form-add-todo" class="flex gap-2 mb-3">
               <input type="text" id="input-todo" placeholder="Add a weekly task..." class="flex-1 text-sm bg-linen border border-borderwarm rounded-xl px-3.5 py-2 focus:outline-none focus:border-sage" />
               <button type="submit" class="px-4 py-2 text-sm font-medium bg-sage hover:bg-sage/90 text-white rounded-xl transition-colors">Add</button>
@@ -759,12 +764,12 @@
 
   <!-- Footer -->
   <footer class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 text-center text-[11px] text-espresso-muted/80">
-    All data is stored privately in your browser's local storage. Use Export / Import above anytime for backups.
+    All data is saved locally in your browser and synced privately to your Google account when signed in. Use Export / Import above anytime for backups.
   </footer>
 
   <script>
     // =========================================================================
-    // DAILYBREW — LOCAL STORAGE STATE
+    // DAILYBREW — LOCAL STORAGE STATE & DEFAULT DATA
     // =========================================================================
     const STORAGE_KEY = 'dailybrew_personal_planner_v2';
 
@@ -823,10 +828,6 @@
     let showAllEvents = false;
     let habitVizMode = 'ring';
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
     function ensureWeekTodos(date) {
       const wk = getWeekKey(date);
       if (!state.weeklyTodos) state.weeklyTodos = {};
@@ -834,6 +835,14 @@
         state.weeklyTodos[wk] = [];
       }
       return state.weeklyTodos[wk];
+    }
+
+    window.saveState = function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    };
+
+    function saveState() {
+      window.saveState();
     }
 
     function showToast(msg) {
@@ -1484,7 +1493,6 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <!-- Itinerary -->
           <div class="lg:col-span-7 bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
             <h4 class="text-xs uppercase tracking-wider font-semibold text-caramel mb-4">Itinerary & Stopovers</h4>
             <form id="form-add-itinerary" class="flex flex-col sm:flex-row gap-2 mb-4">
@@ -1508,7 +1516,6 @@
             </div>
           </div>
 
-          <!-- Packing Checklist -->
           <div class="lg:col-span-5 bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
             <h4 class="text-xs uppercase tracking-wider font-semibold text-sage mb-4">Packing Checklist</h4>
             <form id="form-add-pack" class="flex gap-2 mb-4">
@@ -1726,28 +1733,24 @@
         counts[key] = (counts[key] || 0) + n;
       };
 
-      // Days: completed priorities, completed todos, notes
       Object.entries(state.days || {}).forEach(([dk, day]) => {
         (day.priorities || []).forEach(p => { if (p.done) bump(dk, 1); });
         (day.todos || []).forEach(t => { if (t.done) bump(dk, 1); });
         if ((day.notes || '').trim().length > 0) bump(dk, 1);
       });
 
-      // Weekly todos: completed dates
       Object.entries(state.weeklyTodos || {}).forEach(([wk, list]) => {
         (list || []).forEach(t => {
           if (t.done) bump(t.doneDate || wk, 1);
         });
       });
 
-      // Habits: checked dates
       (state.habits || []).forEach(h => {
         Object.entries(h.checks || {}).forEach(([dk, checked]) => {
           if (checked) bump(dk, 1);
         });
       });
 
-      // Transactions: logged entries
       (state.transactions || []).forEach(tx => {
         if (tx.date) bump(tx.date, 1);
       });
@@ -2426,6 +2429,120 @@
 
     switchTab('days');
     renderAll();
+  </script>
+
+  <!-- Firebase Cloud Sync (Google Sign-In + Firestore) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDhOB2GZnCtxZjQ2z0mYP3r7bX4UB9Y0yc",
+      authDomain: "planner-mahesh545.firebaseapp.com",
+      projectId: "planner-mahesh545",
+      storageBucket: "planner-mahesh545.firebasestorage.app",
+      messagingSenderId: "72754490395",
+      appId: "1:72754490395:web:1ad1c09602b84007035cbe",
+      measurementId: "G-63V1JJYW1N"
+    };
+
+    const syncEl = document.getElementById('sync-status');
+    const authBtn = document.getElementById('btn-google-auth');
+    const authBtnLabel = document.getElementById('auth-btn-label');
+
+    function setSyncStatus(label, colorClass) {
+      if (!syncEl) return;
+      syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${colorClass}"></span>${label}`;
+    }
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    let isRemoteUpdate = false;
+    let saveTimer = null;
+    let unsubscribeSnapshot = null;
+    let currentUser = null;
+
+    const _origSaveState = window.saveState;
+    window.saveState = function () {
+      if (typeof _origSaveState === 'function') _origSaveState();
+      if (isRemoteUpdate || !currentUser) return;
+      const stateDocRef = doc(db, 'users', currentUser.uid, 'planner', 'main');
+      setSyncStatus('Saving...', 'bg-caramel');
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        try {
+          await setDoc(stateDocRef, { payload: JSON.stringify(state), updatedAt: Date.now() });
+          setSyncStatus('Synced', 'bg-sage');
+        } catch (err) {
+          console.error('Cloud save error:', err);
+          setSyncStatus('Sync error', 'bg-red-500');
+        }
+      }, 500);
+    };
+
+    if (authBtn) {
+      authBtn.addEventListener('click', async () => {
+        if (currentUser) {
+          await signOut(auth);
+          if (typeof showToast === 'function') showToast('Signed out');
+        } else {
+          try {
+            await signInWithPopup(auth, provider);
+            if (typeof showToast === 'function') showToast('Signed in with Google');
+          } catch (err) {
+            console.error('Sign-in error:', err);
+            if (typeof showToast === 'function') showToast('Sign-in failed (host file online & add domain in Firebase)');
+          }
+        }
+      });
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+
+      if (!user) {
+        if (authBtnLabel) authBtnLabel.textContent = 'Sign in';
+        setSyncStatus('Local only', 'bg-espresso-muted');
+        return;
+      }
+
+      if (authBtnLabel) authBtnLabel.textContent = 'Sign out';
+      setSyncStatus('Syncing...', 'bg-caramel');
+
+      const stateDocRef = doc(db, 'users', user.uid, 'planner', 'main');
+      unsubscribeSnapshot = onSnapshot(
+        stateDocRef,
+        (snap) => {
+          if (snap.exists() && snap.data()?.payload) {
+            try {
+              const remote = JSON.parse(snap.data().payload);
+              if (remote && typeof remote === 'object') {
+                isRemoteUpdate = true;
+                state = remote;
+                if (!state.weeklyTodos || typeof state.weeklyTodos !== 'object') state.weeklyTodos = {};
+                if (typeof renderAll === 'function') renderAll();
+                isRemoteUpdate = false;
+              }
+            } catch (e) {
+              console.error('Parse error:', e);
+            }
+          }
+          setSyncStatus('Synced', 'bg-sage');
+        },
+        (err) => {
+          console.error('Cloud listener error:', err);
+          setSyncStatus('Offline', 'bg-espresso-muted');
+        }
+      );
+    });
   </script>
 </body>
 </html>
