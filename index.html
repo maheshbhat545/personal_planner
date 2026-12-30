@@ -1,0 +1,2431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dailybrew — Personal Life Planner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            linen: '#FAF7F2',
+            parchment: '#F3EDE3',
+            espresso: '#4A3525',
+            'espresso-dark': '#342418',
+            'espresso-muted': '#7D6857',
+            caramel: '#C08261',
+            'caramel-soft': '#F5EAE2',
+            sage: '#7A9A7E',
+            'sage-soft': '#EBF2EC',
+            borderwarm: '#E8E0D5'
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Instrument Serif', 'serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FAF7F2;
+      color: #4A3525;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-editorial {
+      font-family: 'Instrument Serif', serif;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FAF7F2;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D9CFC1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #C08261;
+    }
+    /* Smooth checkbox transition */
+    .brew-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 1.15rem;
+      height: 1.15rem;
+      border: 1.5px solid #C9BCA9;
+      border-radius: 0.375rem;
+      background-color: #FFFFFF;
+      cursor: pointer;
+      display: inline-grid;
+      place-content: center;
+      transition: all 0.15s ease-in-out;
+      flex-shrink: 0;
+    }
+    .brew-check:hover {
+      border-color: #7A9A7E;
+    }
+    .brew-check:checked {
+      background-color: #7A9A7E;
+      border-color: #7A9A7E;
+    }
+    .brew-check:checked::before {
+      content: "";
+      width: 0.6rem;
+      height: 0.6rem;
+      transform: scale(1);
+      box-shadow: inset 1em 1em #FFFFFF;
+      clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    }
+    /* Fade-in animation for tabs */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-panel {
+      animation: fadeIn 0.25s ease-out;
+    }
+    /* Hide number input arrows */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    /* Activity heatmap cell hover */
+    .heatmap-cell {
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .heatmap-cell:hover {
+      transform: scale(1.25);
+      box-shadow: 0 0 0 1.5px #4A3525;
+      z-index: 10;
+    }
+    /* Sidebar active pill */
+    .nav-btn.sidebar-active {
+      background-color: #163C2B;
+      color: #FAF7F2;
+      box-shadow: 0 1px 2px rgba(22, 60, 43, 0.15);
+    }
+    .nav-btn:not(.sidebar-active) {
+      color: #4A3525;
+    }
+    .nav-btn:not(.sidebar-active):hover {
+      background-color: #F3EDE3;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-caramel-soft selection:text-espresso-dark">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-linen/90 backdrop-blur-md border-b border-borderwarm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <!-- Brand + Mobile Sidebar Toggle -->
+      <div class="flex items-center gap-2.5">
+        <button id="btn-mobile-sidebar" class="lg:hidden p-2 rounded-xl border border-borderwarm bg-white text-espresso hover:bg-parchment/60 transition-colors" aria-label="Toggle menu">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div class="w-9 h-9 rounded-xl bg-espresso text-linen flex items-center justify-center shadow-sm">
+          <!-- Minimal Coffee Cup SVG -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 8h1a4 4 0 110 8h-1M3 8h14v9a4 4 0 01-4 4H7a4 4 0 01-4-4V8z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 2v3M10 2v3M14 2v3" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-editorial text-2xl leading-none tracking-tight text-espresso">Dailybrew</h1>
+          <p class="text-[11px] text-espresso-muted hidden sm:block">one calm planner for your days, habits, money & trips</p>
+        </div>
+      </div>
+
+      <!-- Backup Controls -->
+      <div class="flex items-center gap-1.5">
+        <button id="btn-export" title="Export backup as JSON" class="px-2.5 py-1.5 text-xs font-medium text-espresso-muted hover:text-espresso bg-white hover:bg-parchment/60 border border-borderwarm rounded-lg transition-colors flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span class="hidden md:inline">Export</span>
+        </button>
+        <label title="Import backup JSON" class="cursor-pointer px-2.5 py-1.5 text-xs font-medium text-espresso-muted hover:text-espresso bg-white hover:bg-parchment/60 border border-borderwarm rounded-lg transition-colors flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span class="hidden md:inline">Import</span>
+          <input type="file" id="input-import" accept=".json" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" class="fixed inset-0 z-40 bg-espresso/25 backdrop-blur-xs hidden lg:hidden"></div>
+
+  <!-- Shell: Sidebar + Main Content -->
+  <div class="flex-1 max-w-7xl w-full mx-auto flex">
+    <!-- Left Sidebar -->
+    <aside id="app-sidebar" class="fixed lg:sticky top-0 lg:top-[61px] left-0 z-50 lg:z-20 h-screen lg:h-[calc(100vh-61px)] w-60 shrink-0 bg-[#F7F3E9] border-r border-borderwarm overflow-y-auto px-3.5 py-5 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+      <div class="flex items-center justify-between lg:hidden mb-4 px-1">
+        <span class="font-editorial text-xl text-espresso">Menu</span>
+        <button id="btn-close-sidebar" class="p-1.5 rounded-lg text-espresso-muted hover:text-espresso hover:bg-parchment">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <nav class="space-y-5 text-sm font-medium">
+        <!-- Plan -->
+        <div>
+          <p class="px-3 mb-1.5 text-[11px] font-semibold tracking-wide text-caramel">Plan</p>
+          <div class="space-y-0.5">
+            <button data-tab="days" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left">
+              <span class="text-base leading-none w-5 text-center">🌞</span><span>Today</span>
+            </button>
+            <button data-tab="week" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left">
+              <span class="text-base leading-none w-5 text-center">🗓️</span><span>Week</span>
+            </button>
+            <button data-tab="month" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left">
+              <span class="text-base leading-none w-5 text-center">📅</span><span>Month</span>
+            </button>
+            <button data-tab="goals" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left">
+              <span class="text-base leading-none w-5 text-center">🎯</span><span>Goals & Year</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Grow -->
+        <div>
+          <p class="px-3 mb-1.5 text-[11px] font-semibold tracking-wide text-caramel">Grow</p>
+          <div class="space-y-0.5">
+            <button data-tab="habits" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left">
+              <span class="text-base leading-none w-5 text-center">🔥</span><span>Habits</span>
+            </button>
+            <button data-tab="focus" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left">
+              <span class="text-base leading-none w-5 text-center">⏰</span><span>Focus</span>
+            </button>
+            <button data-tab="journal" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left">
+              <span class="text-base leading-none w-5 text-center">📝</span><span>Journal</span>
+            </button>
+            <button data-tab="books" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left">
+              <span class="text-base leading-none w-5 text-center">📖</span><span>Books & Movies</span>
+            </button>
+            <button data-tab="health" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left">
+              <span class="text-base leading-none w-5 text-center">🩺</span><span>Health</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Life -->
+        <div>
+          <p class="px-3 mb-1.5 text-[11px] font-semibold tracking-wide text-caramel">Life</p>
+          <div class="space-y-0.5">
+            <button data-tab="meals" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left">
+              <span class="text-base leading-none w-5 text-center">🥗</span><span>Meals</span>
+            </button>
+            <button data-tab="money" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left">
+              <span class="text-base leading-none w-5 text-center">🐷</span><span>Money</span>
+            </button>
+            <button data-tab="trips" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left">
+              <span class="text-base leading-none w-5 text-center">✈️</span><span>Trips</span>
+            </button>
+            <button data-tab="people" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left">
+              <span class="text-base leading-none w-5 text-center">👥</span><span>My people</span>
+            </button>
+            <button data-tab="brain-dump" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left">
+              <span class="text-base leading-none w-5 text-center">💭</span><span>Brain Dump</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Yours -->
+        <div>
+          <p class="px-3 mb-1.5 text-[11px] font-semibold tracking-wide text-caramel">Yours</p>
+          <div class="space-y-0.5">
+            <button data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left">
+              <span class="text-base leading-none w-5 text-center">⚙️</span><span>Settings</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== TAB 1: DAYS (TODAY) ==================== -->
+    <section id="tab-days" class="tab-panel space-y-6">
+      <!-- Date Navigator & XP Summary -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center gap-3">
+          <button id="prev-day" class="p-2 rounded-xl border border-borderwarm bg-linen hover:bg-parchment/70 text-espresso transition-colors" title="Previous day">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <div>
+            <h2 id="current-date-label" class="font-editorial text-2xl sm:text-3xl text-espresso leading-none">Today</h2>
+            <p id="current-date-sub" class="text-xs text-espresso-muted mt-1">Today</p>
+          </div>
+          <button id="next-day" class="p-2 rounded-xl border border-borderwarm bg-linen hover:bg-parchment/70 text-espresso transition-colors" title="Next day">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="days-streak-summary" type="button" class="text-left px-3 py-1.5 rounded-xl bg-caramel-soft/70 hover:bg-caramel-soft border border-caramel/20 transition-colors">
+            <p id="days-xp-label" class="text-[11px] font-mono font-semibold text-caramel leading-tight">Level 1 · Seedling (0 XP)</p>
+            <p id="days-streak-label" class="text-[10px] font-mono text-espresso-muted leading-tight">0 active days · best run 0d</p>
+          </button>
+          <input type="date" id="date-picker-input" class="text-xs bg-linen border border-borderwarm rounded-xl px-2.5 py-2 focus:outline-none focus:border-caramel" />
+          <button id="btn-today" class="px-3 py-2 text-xs font-medium bg-espresso hover:bg-espresso-dark text-linen rounded-xl transition-colors">Today</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Column: Priorities, To-Dos, Notes -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Top 3 Priorities -->
+          <div class="bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+            <h3 class="text-xs uppercase tracking-wider font-semibold text-caramel mb-3">Top 3 Priorities</h3>
+            <div id="priorities-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- To-Do List (Valid for the Week) -->
+          <div class="bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-xs uppercase tracking-wider font-semibold text-espresso-muted">To-Do List</h3>
+                <p id="todo-week-label" class="text-[10px] font-mono text-espresso-muted mt-0.5">Valid for this week</p>
+              </div>
+              <span id="todo-count" class="text-[11px] font-mono text-espresso-muted">0 remaining</span>
+            </div>
+            <form id="form-add-todo" class="flex gap-2 mb-3">
+              <input type="text" id="input-todo" placeholder="Add a weekly task..." class="flex-1 text-sm bg-linen border border-borderwarm rounded-xl px-3.5 py-2 focus:outline-none focus:border-sage" />
+              <button type="submit" class="px-4 py-2 text-sm font-medium bg-sage hover:bg-sage/90 text-white rounded-xl transition-colors">Add</button>
+            </form>
+            <ul id="todo-list" class="space-y-1"></ul>
+          </div>
+
+          <!-- Daily Notes -->
+          <div class="bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs uppercase tracking-wider font-semibold text-espresso-muted">Notes & Reflection</h3>
+              <span id="notes-saved-badge" class="text-[11px] text-sage opacity-0 transition-opacity">Saved</span>
+            </div>
+            <textarea id="daily-notes" rows="4" placeholder="Jot down thoughts, gratitude, or reminders..." class="w-full text-sm bg-linen/70 border border-borderwarm rounded-xl p-3 focus:outline-none focus:border-caramel resize-y"></textarea>
+          </div>
+        </div>
+
+        <!-- Right Column: Coming Up + Time Blocks -->
+        <div class="lg:col-span-5 space-y-6">
+          <!-- Coming up Countdown Card -->
+          <div class="bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">📅</span>
+                <h3 class="font-bold text-espresso text-base tracking-tight">Coming up</h3>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-toggle-all-events" type="button" class="text-[11px] font-mono text-espresso-muted hover:text-espresso underline underline-offset-2">next 90 days</button>
+                <button id="btn-toggle-add-event" type="button" class="text-[11px] font-medium px-2 py-1 rounded-lg bg-parchment hover:bg-borderwarm text-espresso transition-colors">+ Add</button>
+              </div>
+            </div>
+
+            <form id="form-add-event" class="hidden bg-linen border border-borderwarm rounded-xl p-3 mb-3 space-y-2">
+              <div class="flex gap-2">
+                <select id="ev-emoji" class="text-sm bg-white border border-borderwarm rounded-lg px-2 py-1.5 focus:outline-none focus:border-caramel">
+                  <option value="🎂">🎂</option>
+                  <option value="💍">💍</option>
+                  <option value="⭐">⭐</option>
+                  <option value="🎉">🎉</option>
+                  <option value="✈️">✈️</option>
+                  <option value="📅">📅</option>
+                </select>
+                <input type="text" id="ev-title" required placeholder="Event title (e.g. Mum)" class="flex-1 text-xs bg-white border border-borderwarm rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-caramel" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input type="text" id="ev-type" placeholder="Type (e.g. Birthday)" class="text-xs bg-white border border-borderwarm rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-caramel" />
+                <input type="date" id="ev-date" required class="text-xs bg-white border border-borderwarm rounded-lg px-2 py-1.5 focus:outline-none focus:border-caramel" />
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <input type="number" id="ev-year" placeholder="Start/birth year (opt)" class="w-40 text-xs bg-white border border-borderwarm rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-caramel" />
+                <label class="flex items-center gap-1.5 text-[11px] text-espresso-muted cursor-pointer">
+                  <input type="checkbox" id="ev-annual" checked class="brew-check" style="width:0.95rem;height:0.95rem;" />
+                  Annual
+                </label>
+              </div>
+              <div class="flex justify-end gap-2 pt-1">
+                <button type="button" id="btn-cancel-event" class="text-xs px-2.5 py-1 text-espresso-muted hover:text-espresso">Cancel</button>
+                <button type="submit" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-espresso hover:bg-espresso-dark text-linen transition-colors">Save Event</button>
+              </div>
+            </form>
+
+            <div id="upcoming-events-list" class="space-y-2.5"></div>
+          </div>
+
+          <div class="bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-xs uppercase tracking-wider font-semibold text-espresso-muted">Daily Rhythm</h3>
+              <span class="text-[11px] text-espresso-muted">Time blocks</span>
+            </div>
+            <div id="timeblocks-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: HABITS ==================== -->
+    <section id="tab-habits" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+        <div>
+          <h2 class="font-editorial text-2xl sm:text-3xl text-espresso">Weekly Habits</h2>
+          <p id="habit-week-range" class="text-xs text-espresso-muted mt-0.5"></p>
+        </div>
+        <form id="form-add-habit" class="flex gap-2 w-full sm:w-auto">
+          <input type="text" id="input-habit" placeholder="New habit (e.g. Morning walk)" class="flex-1 sm:w-56 text-sm bg-linen border border-borderwarm rounded-xl px-3.5 py-2 focus:outline-none focus:border-sage" />
+          <button type="submit" class="px-4 py-2 text-sm font-medium bg-sage hover:bg-sage/90 text-white rounded-xl transition-colors whitespace-nowrap">Add Habit</button>
+        </form>
+      </div>
+
+      <!-- Habits Table Card -->
+      <div class="bg-white border border-borderwarm rounded-2xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-borderwarm bg-linen/70 text-[11px] uppercase tracking-wider text-espresso-muted">
+                <th class="py-3.5 px-5 font-semibold min-w-[180px]">Habit</th>
+                <th class="py-3.5 px-2 text-center font-semibold">Mon</th>
+                <th class="py-3.5 px-2 text-center font-semibold">Tue</th>
+                <th class="py-3.5 px-2 text-center font-semibold">Wed</th>
+                <th class="py-3.5 px-2 text-center font-semibold">Thu</th>
+                <th class="py-3.5 px-2 text-center font-semibold">Fri</th>
+                <th class="py-3.5 px-2 text-center font-semibold">Sat</th>
+                <th class="py-3.5 px-2 text-center font-semibold">Sun</th>
+                <th class="py-3.5 px-4 text-center font-semibold min-w-[90px]">Streak</th>
+                <th class="py-3.5 px-4 font-semibold min-w-[130px]">Weekly Progress</th>
+                <th class="py-3.5 px-3 text-right font-semibold"></th>
+              </tr>
+            </thead>
+            <tbody id="habits-tbody" class="divide-y divide-borderwarm/70 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="habits-empty" class="hidden p-10 text-center text-sm text-espresso-muted">
+          No habits yet. Add a small daily ritual above to get started.
+        </div>
+      </div>
+
+      <!-- Gamified Habit Ring + XP / Rank Widget -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- XP & Rank Motivation Card -->
+        <div class="lg:col-span-5 bg-white border border-borderwarm rounded-2xl p-6 shadow-sm flex flex-col justify-between gap-5">
+          <div>
+            <p class="text-[11px] font-mono uppercase tracking-wider text-caramel mb-1">Progress & XP</p>
+            <h3 class="font-editorial text-2xl sm:text-3xl text-espresso leading-tight">Missed a day? <span class="italic text-caramel">Keep going.</span></h3>
+            <p class="text-xs text-espresso-muted mt-2 leading-relaxed">
+              Tasks, priorities, and habits give you XP. A missed day takes nothing away. Each 100 XP is a new level across 15 ranks, from Seedling to Legend.
+            </p>
+          </div>
+          <div class="bg-linen border border-borderwarm rounded-xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <p id="xp-rank-title" class="text-sm font-bold text-espresso">Seedling</p>
+                <p id="xp-level-sub" class="text-[11px] font-mono text-espresso-muted">Level 1 · Rank 1/15</p>
+              </div>
+              <span id="xp-total-badge" class="px-2.5 py-1 rounded-full bg-caramel-soft text-caramel font-mono text-xs font-semibold">0 XP</span>
+            </div>
+            <div class="h-2.5 bg-parchment rounded-full overflow-hidden">
+              <div id="xp-progress-bar" class="h-full bg-sage rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <p id="xp-next-label" class="text-[11px] font-mono text-espresso-muted text-right">100 XP to next level</p>
+          </div>
+        </div>
+
+        <!-- Habit Ring / Grid Toggle Card -->
+        <div class="lg:col-span-7 bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-base">🔥</span>
+              <h3 class="font-bold text-espresso text-sm tracking-tight">Habit ring</h3>
+            </div>
+            <div class="flex items-center bg-parchment p-0.5 rounded-lg border border-borderwarm text-[11px] font-mono">
+              <button id="btn-mode-ring" class="px-2.5 py-1 rounded-md bg-white text-espresso shadow-sm transition-all">Ring</button>
+              <button id="btn-mode-grid" class="px-2.5 py-1 rounded-md text-espresso-muted transition-all">Grid</button>
+            </div>
+          </div>
+          <div id="habit-ring-view" class="flex flex-col sm:flex-row items-center justify-center gap-6 py-2">
+            <div id="habit-ring-svg-wrap" class="relative flex items-center justify-center"></div>
+            <div id="habit-ring-legend" class="space-y-1.5 text-xs min-w-[150px]"></div>
+          </div>
+          <div id="habit-grid-view" class="hidden overflow-x-auto py-2"></div>
+        </div>
+      </div>
+
+      <!-- Full-Width Activity Heatmap Card -->
+      <div class="bg-white border border-borderwarm rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">✨</span>
+            <h3 class="font-bold text-espresso text-base sm:text-lg tracking-tight">Activity</h3>
+          </div>
+          <p class="text-[11px] sm:text-xs font-mono text-espresso-muted">tasks, priorities, habits, focus, meals & journal</p>
+        </div>
+
+        <div class="overflow-x-auto pb-2">
+          <div id="activity-heatmap-wrap" class="inline-block min-w-max"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 mt-1 border-t border-borderwarm/60 text-xs font-mono text-espresso-muted">
+          <p id="activity-stats">0 things done in a year · 0 active days · best run 0 days</p>
+          <div class="flex items-center gap-1.5">
+            <span>Less</span>
+            <span class="w-3 h-3 rounded-[3px] border border-borderwarm bg-[#FAF7F2] inline-block"></span>
+            <span class="w-3 h-3 rounded-[3px] bg-[#DCE8DE] inline-block"></span>
+            <span class="w-3 h-3 rounded-[3px] bg-[#A6C7AD] inline-block"></span>
+            <span class="w-3 h-3 rounded-[3px] bg-[#6FA17C] inline-block"></span>
+            <span class="w-3 h-3 rounded-[3px] bg-[#3D7A5A] inline-block"></span>
+            <span>More</span>
+          </div>
+        </div>
+        <p id="activity-selected-day" class="text-[11px] font-mono text-caramel mt-2 h-4"></p>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: MONEY ==================== -->
+    <section id="tab-money" class="tab-panel hidden space-y-6">
+      <!-- Top Bar with Currency Toggle -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-editorial text-2xl sm:text-3xl text-espresso">Money & Budget</h2>
+          <p class="text-xs text-espresso-muted">Track income, spending, and balance gently.</p>
+        </div>
+        <div class="flex items-center gap-1 bg-parchment/90 p-1 rounded-xl border border-borderwarm self-start sm:self-auto">
+          <span class="text-[11px] text-espresso-muted px-2">Currency:</span>
+          <button data-currency="₹" class="currency-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all">₹</button>
+          <button data-currency="$" class="currency-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all">$</button>
+          <button data-currency="€" class="currency-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all">€</button>
+          <button data-currency="£" class="currency-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all">£</button>
+        </div>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+          <p class="text-xs uppercase tracking-wider text-espresso-muted font-medium">Total Income</p>
+          <p id="money-income" class="font-editorial text-3xl text-sage mt-1">₹0</p>
+        </div>
+        <div class="bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+          <p class="text-xs uppercase tracking-wider text-espresso-muted font-medium">Total Expenses</p>
+          <p id="money-expenses" class="font-editorial text-3xl text-caramel mt-1">₹0</p>
+        </div>
+        <div class="bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+          <p class="text-xs uppercase tracking-wider text-espresso-muted font-medium">Balance</p>
+          <p id="money-balance" class="font-editorial text-3xl text-espresso mt-1">₹0</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Quick Add Form & Category Breakdown -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+            <h3 class="text-xs uppercase tracking-wider font-semibold text-espresso-muted mb-4">Quick Add Transaction</h3>
+            <form id="form-add-tx" class="space-y-3">
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-tx-type="expense" class="tx-type-btn py-2 text-xs font-semibold rounded-xl border transition-all">Expense</button>
+                <button type="button" data-tx-type="income" class="tx-type-btn py-2 text-xs font-semibold rounded-xl border transition-all">Income</button>
+              </div>
+              <input type="text" id="tx-desc" required placeholder="Description (e.g. Specialty coffee beans)" class="w-full text-sm bg-linen border border-borderwarm rounded-xl px-3.5 py-2 focus:outline-none focus:border-caramel" />
+              <div class="grid grid-cols-2 gap-2">
+                <input type="number" id="tx-amount" required min="0.01" step="0.01" placeholder="Amount" class="w-full text-sm bg-linen border border-borderwarm rounded-xl px-3.5 py-2 focus:outline-none focus:border-caramel" />
+                <input type="date" id="tx-date" required class="w-full text-xs bg-linen border border-borderwarm rounded-xl px-3 py-2 focus:outline-none focus:border-caramel" />
+              </div>
+              <select id="tx-category" class="w-full text-sm bg-linen border border-borderwarm rounded-xl px-3.5 py-2 focus:outline-none focus:border-caramel">
+                <option value="Food & Drink">Food & Drink</option>
+                <option value="Groceries">Groceries</option>
+                <option value="Transport">Transport</option>
+                <option value="Home & Bills">Home & Bills</option>
+                <option value="Wellness">Wellness</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Travel">Travel</option>
+                <option value="Salary / Income">Salary / Income</option>
+                <option value="Other">Other</option>
+              </select>
+              <button type="submit" class="w-full py-2.5 text-sm font-medium bg-espresso hover:bg-espresso-dark text-linen rounded-xl transition-colors">Save Transaction</button>
+            </form>
+          </div>
+
+          <!-- Category Spending Breakdown -->
+          <div class="bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+            <h3 class="text-xs uppercase tracking-wider font-semibold text-espresso-muted mb-4">Spending by Category</h3>
+            <div id="category-breakdown" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- Transactions List -->
+        <div class="lg:col-span-7">
+          <div class="bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 class="text-xs uppercase tracking-wider font-semibold text-espresso-muted">Transactions</h3>
+              <select id="tx-filter" class="text-xs bg-linen border border-borderwarm rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-caramel">
+                <option value="all">All Categories</option>
+                <option value="income">Income Only</option>
+                <option value="expense">Expenses Only</option>
+                <option value="Food & Drink">Food & Drink</option>
+                <option value="Groceries">Groceries</option>
+                <option value="Transport">Transport</option>
+                <option value="Home & Bills">Home & Bills</option>
+                <option value="Wellness">Wellness</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Travel">Travel</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div id="tx-list" class="divide-y divide-borderwarm/60"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: TRIPS ==================== -->
+    <section id="tab-trips" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-editorial text-2xl sm:text-3xl text-espresso">Trips & Getaways</h2>
+          <p class="text-xs text-espresso-muted">Plan destinations, itineraries, and calm packing lists.</p>
+        </div>
+        <button id="btn-toggle-new-trip" class="px-4 py-2 text-sm font-medium bg-espresso hover:bg-espresso-dark text-linen rounded-xl transition-colors self-start sm:self-auto">+ New Trip</button>
+      </div>
+
+      <!-- New Trip Form (collapsible) -->
+      <div id="new-trip-card" class="hidden bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+        <h3 class="text-xs uppercase tracking-wider font-semibold text-caramel mb-3">Create a New Trip</h3>
+        <form id="form-add-trip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <input type="text" id="trip-name" required placeholder="Destination (e.g. Coorg, India)" class="text-sm bg-linen border border-borderwarm rounded-xl px-3.5 py-2 focus:outline-none focus:border-caramel" />
+          <input type="text" id="trip-dates" required placeholder="Dates (e.g. Feb 14 – 17)" class="text-sm bg-linen border border-borderwarm rounded-xl px-3.5 py-2 focus:outline-none focus:border-caramel" />
+          <input type="number" id="trip-budget" placeholder="Budget amount" class="text-sm bg-linen border border-borderwarm rounded-xl px-3.5 py-2 focus:outline-none focus:border-caramel" />
+          <button type="submit" class="px-4 py-2 text-sm font-medium bg-caramel hover:bg-caramel/90 text-white rounded-xl transition-colors">Save Trip</button>
+        </form>
+      </div>
+
+      <!-- Trip Selector Pills -->
+      <div id="trip-selector" class="flex flex-wrap gap-2"></div>
+
+      <!-- Active Trip Workspace -->
+      <div id="active-trip-container" class="space-y-6"></div>
+    </section>
+
+    <!-- ==================== TAB: WEEK ==================== -->
+    <section id="tab-week" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p class="text-[11px] font-mono uppercase tracking-wider text-caramel">Plan · Week</p>
+          <h2 class="font-editorial text-3xl sm:text-4xl text-espresso leading-tight">Week <span id="week-title-accent" class="text-caramel"></span></h2>
+          <p id="week-range-sub" class="text-xs font-mono text-espresso-muted mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-1.5 bg-white border border-borderwarm rounded-2xl p-1 shadow-sm self-start sm:self-auto">
+          <button id="btn-prev-week" class="px-2.5 py-1.5 rounded-xl hover:bg-parchment text-espresso text-xs transition-colors" title="Previous week">‹</button>
+          <button id="btn-this-week" class="px-3.5 py-1.5 rounded-xl bg-[#163C2B] text-linen text-xs font-medium transition-colors">Today</button>
+          <button id="btn-next-week" class="px-2.5 py-1.5 rounded-xl hover:bg-parchment text-espresso text-xs transition-colors" title="Next week">›</button>
+          <input type="date" id="week-date-picker" class="text-xs font-mono bg-linen border border-borderwarm rounded-xl px-2.5 py-1.5 ml-1 focus:outline-none focus:border-caramel" />
+        </div>
+      </div>
+      <div id="week-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB: MONTH ==================== -->
+    <section id="tab-month" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p class="text-[11px] font-mono uppercase tracking-wider text-caramel">Plan · Month</p>
+          <h2 class="font-editorial text-3xl sm:text-4xl text-espresso leading-tight"><span id="month-title-name"></span> <span id="month-title-year" class="text-caramel"></span></h2>
+          <p class="text-xs font-mono text-espresso-muted mt-0.5">Click a day number to open it in Today · dots show tasks</p>
+        </div>
+        <div class="flex items-center gap-1.5 bg-white border border-borderwarm rounded-2xl p-1 shadow-sm self-start sm:self-auto">
+          <button id="btn-prev-month" class="px-2.5 py-1.5 rounded-xl hover:bg-parchment text-espresso text-xs transition-colors">‹</button>
+          <button id="btn-this-month" class="px-3.5 py-1.5 rounded-xl bg-[#163C2B] text-linen text-xs font-medium transition-colors">This month</button>
+          <button id="btn-next-month" class="px-2.5 py-1.5 rounded-xl hover:bg-parchment text-espresso text-xs transition-colors">›</button>
+        </div>
+      </div>
+      <div class="bg-white border border-borderwarm rounded-2xl shadow-sm overflow-hidden">
+        <div class="grid grid-cols-7 bg-linen/80 border-b border-borderwarm text-[10px] font-mono uppercase tracking-wider text-espresso-muted">
+          <div class="py-2.5 px-3">Mon</div>
+          <div class="py-2.5 px-3">Tue</div>
+          <div class="py-2.5 px-3">Wed</div>
+          <div class="py-2.5 px-3">Thu</div>
+          <div class="py-2.5 px-3">Fri</div>
+          <div class="py-2.5 px-3">Sat</div>
+          <div class="py-2.5 px-3">Sun</div>
+        </div>
+        <div id="month-grid" class="grid grid-cols-7 divide-x divide-y divide-borderwarm/70"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: GOALS & YEAR (DREAM BOARD) ==================== -->
+    <section id="tab-goals" class="tab-panel hidden space-y-6">
+      <div>
+        <p class="text-[11px] font-mono uppercase tracking-wider text-caramel">Plan · Goals & Year</p>
+        <h2 class="font-editorial text-3xl sm:text-4xl text-espresso leading-tight">Goals <span id="goals-year-label" class="text-caramel"></span></h2>
+        <p class="text-xs font-mono text-espresso-muted mt-0.5">Vision · goals · bucket list · year at a glance</p>
+      </div>
+
+      <div class="bg-[#151E34] rounded-3xl p-5 sm:p-6 shadow-md text-linen space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">✨</span>
+            <h3 class="font-bold text-base sm:text-lg tracking-tight">Dream board</h3>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-[11px] font-mono text-linen/60 hidden sm:inline">Pin it up · give each one a next step</span>
+            <button id="btn-toggle-add-goal" type="button" class="px-3.5 py-2 rounded-xl bg-[#D97736] hover:bg-[#c6682b] text-white text-xs font-semibold transition-colors">+ Pin a dream</button>
+          </div>
+        </div>
+
+        <form id="form-add-goal" class="hidden bg-white text-espresso rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <select id="goal-emoji" class="text-sm bg-linen border border-borderwarm rounded-xl px-3 py-2 focus:outline-none focus:border-caramel">
+            <option value="✈️">✈️ Travel / Adventure</option>
+            <option value="⭐">⭐ Personal Milestone</option>
+            <option value="🏠">🏠 Home & Living</option>
+            <option value="🏃">🏃 Health & Fitness</option>
+            <option value="💰">💰 Savings / Finance</option>
+            <option value="📚">📚 Learning / Craft</option>
+          </select>
+          <input type="text" id="goal-title" required placeholder="Dream title (e.g. Run a half marathon)" class="text-sm bg-linen border border-borderwarm rounded-xl px-3.5 py-2 focus:outline-none focus:border-caramel" />
+          <input type="text" id="goal-sub" placeholder="Status note (e.g. You ran 10k last week)" class="text-sm bg-linen border border-borderwarm rounded-xl px-3.5 py-2 focus:outline-none focus:border-caramel" />
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-mono text-espresso-muted whitespace-nowrap">Progress %</label>
+            <input type="number" id="goal-progress" min="0" max="100" value="0" class="w-full text-sm bg-linen border border-borderwarm rounded-xl px-3 py-2 focus:outline-none focus:border-caramel" />
+          </div>
+          <input type="text" id="goal-next" placeholder="Next step..." class="text-sm bg-linen border border-borderwarm rounded-xl px-3.5 py-2 focus:outline-none focus:border-caramel" />
+          <div class="flex items-center gap-2">
+            <input type="date" id="goal-target" class="flex-1 text-xs bg-linen border border-borderwarm rounded-xl px-2.5 py-2 focus:outline-none focus:border-caramel" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-espresso text-linen text-xs font-semibold hover:bg-espresso-dark transition-colors">Save</button>
+          </div>
+        </form>
+
+        <div id="dream-board-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: BRAIN DUMP ==================== -->
+    <section id="tab-brain-dump" class="tab-panel hidden space-y-6">
+      <div>
+        <h2 class="font-editorial text-3xl sm:text-4xl text-espresso leading-tight">Brain <span class="text-caramel">dump</span></h2>
+        <p class="text-xs font-mono text-espresso-muted mt-0.5">Empty your head. Sort it later.</p>
+      </div>
+
+      <div class="bg-white border border-borderwarm rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">💭</span>
+            <h3 class="font-bold text-espresso text-sm sm:text-base">Everything on my mind</h3>
+          </div>
+          <span id="dump-count" class="text-[11px] font-mono text-espresso-muted">0 notes</span>
+        </div>
+
+        <form id="form-add-dump" class="border-b-2 border-espresso pb-2">
+          <input type="text" id="input-dump" placeholder="Type anything on your mind and press Enter..." class="w-full text-base sm:text-lg bg-transparent focus:outline-none text-espresso placeholder:text-espresso-muted/60" />
+        </form>
+
+        <div id="brain-dump-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PLACEHOLDER SECTION FOR EXTRA SIDEBAR ITEMS ==================== -->
+    <section id="tab-placeholder" class="tab-panel hidden">
+      <div class="bg-white border border-borderwarm rounded-2xl p-8 sm:p-12 text-center shadow-sm max-w-xl mx-auto mt-4">
+        <span id="ph-emoji" class="text-4xl inline-block mb-3">✨</span>
+        <h2 id="ph-title" class="font-editorial text-3xl text-espresso">Section</h2>
+        <p class="text-sm text-espresso-muted mt-2 leading-relaxed">
+          This section is ready to be built. Tell me what you'd like to track here and I'll add it to your Dailybrew planner.
+        </p>
+        <button type="button" onclick="switchTab('days')" class="mt-6 px-4 py-2 text-xs font-medium bg-espresso hover:bg-espresso-dark text-linen rounded-xl transition-colors">
+          Back to Today
+        </button>
+      </div>
+    </section>
+
+    </main>
+  </div>
+
+  <!-- Subtle Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-espresso text-linen text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-all duration-300 translate-y-2"></div>
+
+  <!-- Footer -->
+  <footer class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 text-center text-[11px] text-espresso-muted/80">
+    All data is stored privately in your browser's local storage. Use Export / Import above anytime for backups.
+  </footer>
+
+  <script>
+    // =========================================================================
+    // DAILYBREW — LOCAL STORAGE STATE
+    // =========================================================================
+    const STORAGE_KEY = 'dailybrew_personal_planner_v2';
+
+    function formatDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getMonday(d) {
+      const date = new Date(d);
+      const day = date.getDay();
+      const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+      return new Date(date.setDate(diff));
+    }
+
+    function getWeekKey(date) {
+      return formatDateKey(getMonday(date));
+    }
+
+    const todayKey = formatDateKey(new Date());
+    const defaultData = {
+      currency: '₹',
+      days: {},
+      weeklyTodos: {},
+      habits: [],
+      transactions: [],
+      trips: [],
+      activeTripId: null,
+      events: [],
+      goals: [],
+      brainDump: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultData);
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.events)) parsed.events = [];
+        if (!Array.isArray(parsed.goals)) parsed.goals = [];
+        if (!Array.isArray(parsed.brainDump)) parsed.brainDump = [];
+        if (!parsed.weeklyTodos || typeof parsed.weeklyTodos !== 'object') parsed.weeklyTodos = {};
+        return parsed;
+      } catch (e) {
+        return structuredClone(defaultData);
+      }
+    }
+
+    let state = loadState();
+    let currentDate = new Date();
+    let weekAnchorDate = new Date();
+    let monthAnchorDate = new Date();
+    let currentTxType = 'expense';
+    let showAllEvents = false;
+    let habitVizMode = 'ring';
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function ensureWeekTodos(date) {
+      const wk = getWeekKey(date);
+      if (!state.weeklyTodos) state.weeklyTodos = {};
+      if (!Array.isArray(state.weeklyTodos[wk])) {
+        state.weeklyTodos[wk] = [];
+      }
+      return state.weeklyTodos[wk];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+      }, 2200);
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // NAVIGATION TABS
+    // =========================================================================
+    const navButtons = document.querySelectorAll('.nav-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    const CORE_TABS = new Set(['days', 'week', 'month', 'goals', 'habits', 'money', 'trips', 'brain-dump']);
+    const SIDEBAR_META = {
+      focus: { emoji: '⏰', title: 'Focus' },
+      journal: { emoji: '📝', title: 'Journal' },
+      books: { emoji: '📖', title: 'Books & Movies' },
+      health: { emoji: '🩺', title: 'Health' },
+      meals: { emoji: '🥗', title: 'Meals' },
+      people: { emoji: '👥', title: 'My people' },
+      settings: { emoji: '⚙️', title: 'Settings' }
+    };
+
+    const appSidebar = document.getElementById('app-sidebar');
+    const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+
+    function closeMobileSidebar() {
+      if (appSidebar) appSidebar.classList.add('-translate-x-full');
+      if (sidebarBackdrop) sidebarBackdrop.classList.add('hidden');
+    }
+
+    const mobileBtn = document.getElementById('btn-mobile-sidebar');
+    if (mobileBtn) {
+      mobileBtn.addEventListener('click', () => {
+        appSidebar.classList.remove('-translate-x-full');
+        sidebarBackdrop.classList.remove('hidden');
+      });
+    }
+    const closeBtn = document.getElementById('btn-close-sidebar');
+    if (closeBtn) closeBtn.addEventListener('click', closeMobileSidebar);
+    if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+    function switchTab(tabName) {
+      navButtons.forEach(btn => {
+        btn.classList.toggle('sidebar-active', btn.dataset.tab === tabName);
+      });
+      if (CORE_TABS.has(tabName)) {
+        tabPanels.forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+        });
+        if (tabName === 'week') renderWeek();
+        if (tabName === 'month') renderMonth();
+        if (tabName === 'goals') renderGoals();
+        if (tabName === 'brain-dump') renderBrainDump();
+      } else {
+        const meta = SIDEBAR_META[tabName] || { emoji: '✨', title: tabName };
+        document.getElementById('ph-emoji').textContent = meta.emoji;
+        document.getElementById('ph-title').textContent = meta.title;
+        tabPanels.forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== 'tab-placeholder');
+        });
+      }
+      closeMobileSidebar();
+    }
+
+    navButtons.forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // =========================================================================
+    // EXPORT / IMPORT JSON BACKUP
+    // =========================================================================
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dailybrew-backup-${todayKey}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup exported as JSON');
+    });
+
+    document.getElementById('input-import').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed && typeof parsed === 'object') {
+            state = parsed;
+            if (!state.weeklyTodos || typeof state.weeklyTodos !== 'object') state.weeklyTodos = {};
+            saveState();
+            renderAll();
+            showToast('Backup restored successfully');
+          }
+        } catch (err) {
+          showToast('Invalid JSON backup file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // =========================================================================
+    // TAB 1: DAYS (DAILY PLANNER)
+    // =========================================================================
+    const TIME_SLOTS = ['07:00', '09:00', '11:00', '13:00', '15:00', '17:00', '19:00', '21:00'];
+
+    function ensureDay(key) {
+      if (!state.days[key]) {
+        state.days[key] = {
+          priorities: [
+            { text: '', done: false },
+            { text: '', done: false },
+            { text: '', done: false }
+          ],
+          todos: [],
+          timeBlocks: {},
+          notes: ''
+        };
+      }
+      return state.days[key];
+    }
+
+    function renderDays() {
+      const key = formatDateKey(currentDate);
+      const dayData = ensureDay(key);
+
+      document.getElementById('current-date-label').textContent = currentDate.toLocaleDateString('en-US', {
+        weekday: 'long', month: 'long', day: 'numeric'
+      });
+      document.getElementById('current-date-sub').textContent = key === todayKey ? 'Today' : currentDate.getFullYear();
+      document.getElementById('date-picker-input').value = key;
+
+      // Priorities
+      const pList = document.getElementById('priorities-list');
+      pList.innerHTML = '';
+      dayData.priorities.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-3 bg-linen/70 border border-borderwarm/80 rounded-xl px-3 py-2';
+        row.innerHTML = `
+          <input type="checkbox" class="brew-check" ${p.done ? 'checked' : ''} data-p-check="${idx}" />
+          <span class="text-xs font-semibold text-caramel w-4">${idx + 1}.</span>
+          <input type="text" value="${escapeHtml(p.text)}" placeholder="Priority #${idx + 1}" data-p-text="${idx}"
+            class="flex-1 text-sm bg-transparent focus:outline-none ${p.done ? 'line-through text-espresso-muted' : 'text-espresso'}" />
+        `;
+        pList.appendChild(row);
+      });
+
+      pList.querySelectorAll('[data-p-check]').forEach(el => {
+        el.addEventListener('change', (e) => {
+          const i = +e.target.dataset.pCheck;
+          dayData.priorities[i].done = e.target.checked;
+          saveState();
+          renderDays();
+          renderActivityAndXP();
+        });
+      });
+
+      pList.querySelectorAll('[data-p-text]').forEach(el => {
+        el.addEventListener('input', (e) => {
+          const i = +e.target.dataset.pText;
+          dayData.priorities[i].text = e.target.value;
+          saveState();
+        });
+      });
+
+      // To-Do Checklist (shared for the entire Mon–Sun week)
+      const monday = getMonday(currentDate);
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      const weekLabel = document.getElementById('todo-week-label');
+      if (weekLabel) {
+        weekLabel.textContent = `Week of ${monday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${sunday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+      }
+
+      const weekTodos = ensureWeekTodos(currentDate);
+      const todoList = document.getElementById('todo-list');
+      todoList.innerHTML = '';
+      const remaining = weekTodos.filter(t => !t.done).length;
+      document.getElementById('todo-count').textContent = `${remaining} remaining`;
+
+      if (weekTodos.length === 0) {
+        todoList.innerHTML = `<li class="text-xs text-espresso-muted italic py-2">Nothing on your weekly list yet.</li>`;
+      } else {
+        weekTodos.forEach(todo => {
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between gap-2 group py-1.5 px-2 rounded-lg hover:bg-linen/70 transition-colors';
+          li.innerHTML = `
+            <label class="flex items-center gap-3 flex-1 cursor-pointer">
+              <input type="checkbox" class="brew-check" ${todo.done ? 'checked' : ''} data-todo-toggle="${todo.id}" />
+              <span class="text-sm ${todo.done ? 'line-through text-espresso-muted' : 'text-espresso'}">${escapeHtml(todo.text)}</span>
+            </label>
+            <button data-todo-del="${todo.id}" class="opacity-0 group-hover:opacity-100 text-espresso-muted hover:text-caramel p-1 transition-all" title="Delete">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          `;
+          todoList.appendChild(li);
+        });
+      }
+
+      todoList.querySelectorAll('[data-todo-toggle]').forEach(el => {
+        el.addEventListener('change', (e) => {
+          const item = weekTodos.find(t => t.id === e.target.dataset.todoToggle);
+          if (item) {
+            item.done = e.target.checked;
+            item.doneDate = e.target.checked ? formatDateKey(currentDate) : null;
+          }
+          saveState();
+          renderDays();
+          renderWeek();
+          renderActivityAndXP();
+        });
+      });
+
+      todoList.querySelectorAll('[data-todo-del]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          const id = e.currentTarget.dataset.todoDel;
+          const wk = getWeekKey(currentDate);
+          state.weeklyTodos[wk] = weekTodos.filter(t => t.id !== id);
+          saveState();
+          renderDays();
+          renderWeek();
+          renderActivityAndXP();
+        });
+      });
+
+      // Time Blocks
+      const tbList = document.getElementById('timeblocks-list');
+      tbList.innerHTML = '';
+      TIME_SLOTS.forEach(slot => {
+        const val = dayData.timeBlocks[slot] || '';
+        const div = document.createElement('div');
+        div.className = 'flex items-center gap-3 border-b border-borderwarm/60 pb-2';
+        div.innerHTML = `
+          <span class="text-xs font-medium text-espresso-muted w-12 shrink-0">${slot}</span>
+          <input type="text" data-slot="${slot}" value="${escapeHtml(val)}" placeholder="—"
+            class="flex-1 text-sm bg-transparent focus:outline-none text-espresso placeholder:text-borderwarm" />
+        `;
+        tbList.appendChild(div);
+      });
+
+      tbList.querySelectorAll('[data-slot]').forEach(el => {
+        el.addEventListener('input', (e) => {
+          dayData.timeBlocks[e.target.dataset.slot] = e.target.value;
+          saveState();
+        });
+      });
+
+      // Notes
+      const notesEl = document.getElementById('daily-notes');
+      notesEl.value = dayData.notes || '';
+    }
+
+    document.getElementById('prev-day').addEventListener('click', () => {
+      currentDate.setDate(currentDate.getDate() - 1);
+      renderDays();
+    });
+    document.getElementById('next-day').addEventListener('click', () => {
+      currentDate.setDate(currentDate.getDate() + 1);
+      renderDays();
+    });
+    document.getElementById('btn-today').addEventListener('click', () => {
+      currentDate = new Date();
+      renderDays();
+    });
+    document.getElementById('date-picker-input').addEventListener('change', (e) => {
+      if (e.target.value) {
+        const [y, m, d] = e.target.value.split('-').map(Number);
+        currentDate = new Date(y, m - 1, d);
+        renderDays();
+      }
+    });
+
+    document.getElementById('form-add-todo').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('input-todo');
+      const text = input.value.trim();
+      if (!text) return;
+      const weekTodos = ensureWeekTodos(currentDate);
+      weekTodos.push({ id: uid('todo'), text, done: false, doneDate: null });
+      input.value = '';
+      saveState();
+      renderDays();
+      renderWeek();
+    });
+
+    let notesTimer;
+    document.getElementById('daily-notes').addEventListener('input', (e) => {
+      const dayData = ensureDay(formatDateKey(currentDate));
+      dayData.notes = e.target.value;
+      saveState();
+      const badge = document.getElementById('notes-saved-badge');
+      badge.classList.remove('opacity-0');
+      clearTimeout(notesTimer);
+      notesTimer = setTimeout(() => badge.classList.add('opacity-0'), 1200);
+    });
+
+    // =========================================================================
+    // TAB 2: HABITS TRACKER
+    // =========================================================================
+    function getStreak(checks) {
+      let streak = 0;
+      const d = new Date();
+      if (!checks[formatDateKey(d)]) d.setDate(d.getDate() - 1);
+      while (checks[formatDateKey(d)]) {
+        streak++;
+        d.setDate(d.getDate() - 1);
+      }
+      return streak;
+    }
+
+    function renderHabits() {
+      const monday = getMonday(new Date());
+      const weekDays = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        weekDays.push(d);
+      }
+      const sunday = weekDays[6];
+      document.getElementById('habit-week-range').textContent =
+        `${monday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${sunday.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+
+      const tbody = document.getElementById('habits-tbody');
+      const empty = document.getElementById('habits-empty');
+      tbody.innerHTML = '';
+
+      if (state.habits.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      state.habits.forEach(habit => {
+        let doneCount = 0;
+        const cells = weekDays.map(d => {
+          const dk = formatDateKey(d);
+          const checked = !!habit.checks[dk];
+          if (checked) doneCount++;
+          const isToday = dk === todayKey;
+          return `
+            <td class="py-3.5 px-2 text-center ${isToday ? 'bg-sage-soft/40' : ''}">
+              <input type="checkbox" class="brew-check" ${checked ? 'checked' : ''} data-habit-id="${habit.id}" data-date="${dk}" />
+            </td>
+          `;
+        }).join('');
+
+        const pct = Math.round((doneCount / 7) * 100);
+        const streak = getStreak(habit.checks);
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-linen/50 transition-colors';
+        tr.innerHTML = `
+          <td class="py-3.5 px-5 font-medium text-espresso">${escapeHtml(habit.name)}</td>
+          ${cells}
+          <td class="py-3.5 px-4 text-center">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${streak > 0 ? 'bg-caramel-soft text-caramel' : 'bg-parchment text-espresso-muted'}">
+              ${streak}d
+            </span>
+          </td>
+          <td class="py-3.5 px-4">
+            <div class="flex items-center gap-2">
+              <div class="flex-1 h-2 bg-parchment rounded-full overflow-hidden">
+                <div class="h-full bg-sage rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+              <span class="text-xs text-espresso-muted w-8 text-right">${pct}%</span>
+            </div>
+          </td>
+          <td class="py-3.5 px-3 text-right">
+            <button data-habit-del="${habit.id}" class="text-espresso-muted hover:text-caramel p-1" title="Delete habit">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('[data-habit-id]').forEach(el => {
+        el.addEventListener('change', (e) => {
+          const h = state.habits.find(x => x.id === e.target.dataset.habitId);
+          if (h) {
+            h.checks[e.target.dataset.date] = e.target.checked;
+            saveState();
+            renderHabits();
+          }
+        });
+      });
+
+      tbody.querySelectorAll('[data-habit-del]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          const id = e.currentTarget.dataset.habitDel;
+          state.habits = state.habits.filter(h => h.id !== id);
+          saveState();
+          renderHabits();
+        });
+      });
+    }
+
+    document.getElementById('form-add-habit').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('input-habit');
+      const name = input.value.trim();
+      if (!name) return;
+      state.habits.push({ id: uid('h'), name, checks: {} });
+      input.value = '';
+      saveState();
+      renderHabits();
+      showToast('Habit added');
+    });
+
+    // =========================================================================
+    // TAB 3: MONEY & BUDGET
+    // =========================================================================
+    function formatMoney(amount) {
+      const sym = state.currency || '₹';
+      return `${sym}${Number(amount).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+    }
+
+    function updateTxTypeButtons() {
+      document.querySelectorAll('.tx-type-btn').forEach(btn => {
+        const active = btn.dataset.txType === currentTxType;
+        if (active && currentTxType === 'expense') {
+          btn.className = 'tx-type-btn py-2 text-xs font-semibold rounded-xl border border-caramel bg-caramel-soft text-caramel transition-all';
+        } else if (active && currentTxType === 'income') {
+          btn.className = 'tx-type-btn py-2 text-xs font-semibold rounded-xl border border-sage bg-sage-soft text-sage transition-all';
+        } else {
+          btn.className = 'tx-type-btn py-2 text-xs font-semibold rounded-xl border border-borderwarm bg-linen text-espresso-muted transition-all';
+        }
+      });
+    }
+
+    document.querySelectorAll('.tx-type-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTxType = btn.dataset.txType;
+        updateTxTypeButtons();
+      });
+    });
+
+    document.querySelectorAll('.currency-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.currency = btn.dataset.currency;
+        saveState();
+        renderMoney();
+        renderTrips();
+      });
+    });
+
+    document.getElementById('tx-filter').addEventListener('change', renderMoney);
+
+    function renderMoney() {
+      document.querySelectorAll('.currency-btn').forEach(btn => {
+        const active = btn.dataset.currency === state.currency;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('text-espresso', active);
+        btn.classList.toggle('shadow-sm', active);
+        btn.classList.toggle('text-espresso-muted', !active);
+      });
+
+      updateTxTypeButtons();
+
+      const dateInput = document.getElementById('tx-date');
+      if (!dateInput.value) dateInput.value = todayKey;
+
+      let income = 0;
+      let expenses = 0;
+      const catTotals = {};
+
+      state.transactions.forEach(tx => {
+        if (tx.type === 'income') {
+          income += Number(tx.amount);
+        } else {
+          expenses += Number(tx.amount);
+          catTotals[tx.category] = (catTotals[tx.category] || 0) + Number(tx.amount);
+        }
+      });
+
+      document.getElementById('money-income').textContent = formatMoney(income);
+      document.getElementById('money-expenses').textContent = formatMoney(expenses);
+      document.getElementById('money-balance').textContent = formatMoney(income - expenses);
+
+      const bd = document.getElementById('category-breakdown');
+      bd.innerHTML = '';
+      const entries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        bd.innerHTML = `<p class="text-xs text-espresso-muted italic">No expenses recorded yet.</p>`;
+      } else {
+        entries.forEach(([cat, amt]) => {
+          const pct = expenses > 0 ? Math.round((amt / expenses) * 100) : 0;
+          const div = document.createElement('div');
+          div.innerHTML = `
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-espresso">${escapeHtml(cat)}</span>
+              <span class="text-espresso-muted">${formatMoney(amt)} (${pct}%)</span>
+            </div>
+            <div class="h-2 bg-parchment rounded-full overflow-hidden">
+              <div class="h-full bg-caramel rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          `;
+          bd.appendChild(div);
+        });
+      }
+
+      const filter = document.getElementById('tx-filter').value;
+      const filtered = state.transactions.filter(tx => {
+        if (filter === 'all') return true;
+        if (filter === 'income' || filter === 'expense') return tx.type === filter;
+        return tx.category === filter;
+      });
+
+      const list = document.getElementById('tx-list');
+      list.innerHTML = '';
+      if (filtered.length === 0) {
+        list.innerHTML = `<p class="text-xs text-espresso-muted italic py-6 text-center">No matching transactions.</p>`;
+      } else {
+        filtered.slice().reverse().forEach(tx => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-3 py-3 group';
+          row.innerHTML = `
+            <div>
+              <p class="text-sm font-medium text-espresso">${escapeHtml(tx.desc)}</p>
+              <p class="text-[11px] text-espresso-muted">${escapeHtml(tx.category)} · ${tx.date}</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-sm font-semibold ${tx.type === 'income' ? 'text-sage' : 'text-espresso'}">
+                ${tx.type === 'income' ? '+' : '-'}${formatMoney(tx.amount)}
+              </span>
+              <button data-tx-del="${tx.id}" class="opacity-0 group-hover:opacity-100 text-espresso-muted hover:text-caramel p-1 transition-all" title="Delete">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+          `;
+          list.appendChild(row);
+        });
+      }
+
+      list.querySelectorAll('[data-tx-del]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          const id = e.currentTarget.dataset.txDel;
+          state.transactions = state.transactions.filter(t => t.id !== id);
+          saveState();
+          renderMoney();
+        });
+      });
+    }
+
+    document.getElementById('form-add-tx').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const desc = document.getElementById('tx-desc').value.trim();
+      const amount = parseFloat(document.getElementById('tx-amount').value);
+      const date = document.getElementById('tx-date').value || todayKey;
+      const category = document.getElementById('tx-category').value;
+      if (!desc || isNaN(amount) || amount <= 0) return;
+
+      state.transactions.push({ id: uid('tx'), type: currentTxType, desc, amount, category, date });
+      document.getElementById('tx-desc').value = '';
+      document.getElementById('tx-amount').value = '';
+      saveState();
+      renderMoney();
+      showToast('Transaction added');
+    });
+
+    // =========================================================================
+    // TAB 4: TRIPS PLANNER
+    // =========================================================================
+    document.getElementById('btn-toggle-new-trip').addEventListener('click', () => {
+      document.getElementById('new-trip-card').classList.toggle('hidden');
+    });
+
+    document.getElementById('form-add-trip').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('trip-name').value.trim();
+      const dates = document.getElementById('trip-dates').value.trim();
+      const budget = parseFloat(document.getElementById('trip-budget').value) || 0;
+      if (!name) return;
+
+      const newTrip = { id: uid('tr'), name, dates, budget, itinerary: [], packing: [] };
+      state.trips.push(newTrip);
+      state.activeTripId = newTrip.id;
+      e.target.reset();
+      document.getElementById('new-trip-card').classList.add('hidden');
+      saveState();
+      renderTrips();
+      showToast('Trip created');
+    });
+
+    function renderTrips() {
+      const selector = document.getElementById('trip-selector');
+      const container = document.getElementById('active-trip-container');
+      selector.innerHTML = '';
+
+      if (state.trips.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white border border-borderwarm rounded-2xl p-10 text-center text-sm text-espresso-muted shadow-sm">
+            No trips planned yet. Click "+ New Trip" above to dream up your next getaway.
+          </div>
+        `;
+        return;
+      }
+
+      if (!state.trips.find(t => t.id === state.activeTripId)) {
+        state.activeTripId = state.trips[0].id;
+      }
+
+      state.trips.forEach(trip => {
+        const isActive = trip.id === state.activeTripId;
+        const btn = document.createElement('button');
+        btn.className = `px-4 py-2 rounded-xl text-xs font-medium border transition-all ${
+          isActive
+            ? 'bg-espresso text-linen border-espresso shadow-sm'
+            : 'bg-white text-espresso-muted border-borderwarm hover:border-caramel'
+        }`;
+        btn.textContent = trip.name;
+        btn.addEventListener('click', () => {
+          state.activeTripId = trip.id;
+          saveState();
+          renderTrips();
+        });
+        selector.appendChild(btn);
+      });
+
+      const trip = state.trips.find(t => t.id === state.activeTripId);
+      container.innerHTML = `
+        <div class="bg-white border border-borderwarm rounded-2xl p-5 sm:p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 class="font-editorial text-2xl sm:text-3xl text-espresso">${escapeHtml(trip.name)}</h3>
+            <p class="text-xs text-espresso-muted mt-0.5">${escapeHtml(trip.dates)} ${trip.budget ? `· Budget: ${formatMoney(trip.budget)}` : ''}</p>
+          </div>
+          <button id="btn-delete-trip" class="text-xs text-espresso-muted hover:text-caramel border border-borderwarm rounded-xl px-3 py-1.5 transition-colors">Delete Trip</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Itinerary -->
+          <div class="lg:col-span-7 bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+            <h4 class="text-xs uppercase tracking-wider font-semibold text-caramel mb-4">Itinerary & Stopovers</h4>
+            <form id="form-add-itinerary" class="flex flex-col sm:flex-row gap-2 mb-4">
+              <input type="text" id="it-day" placeholder="Day 1" class="sm:w-24 text-sm bg-linen border border-borderwarm rounded-xl px-3 py-2 focus:outline-none focus:border-caramel" />
+              <input type="text" id="it-detail" required placeholder="Plans, cafés, or stopovers..." class="flex-1 text-sm bg-linen border border-borderwarm rounded-xl px-3.5 py-2 focus:outline-none focus:border-caramel" />
+              <button type="submit" class="px-4 py-2 text-sm font-medium bg-caramel hover:bg-caramel/90 text-white rounded-xl transition-colors">Add</button>
+            </form>
+            <div class="space-y-2.5" id="itinerary-list">
+              ${trip.itinerary.length === 0 ? `<p class="text-xs text-espresso-muted italic">No itinerary items yet.</p>` : ''}
+              ${trip.itinerary.map(item => `
+                <div class="flex items-start justify-between gap-3 bg-linen/70 border border-borderwarm/70 rounded-xl p-3 group">
+                  <div>
+                    <span class="text-[11px] uppercase tracking-wider font-semibold text-caramel">${escapeHtml(item.day || 'Plan')}</span>
+                    <p class="text-sm text-espresso mt-0.5">${escapeHtml(item.detail)}</p>
+                  </div>
+                  <button data-it-del="${item.id}" class="opacity-0 group-hover:opacity-100 text-espresso-muted hover:text-caramel p-1 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Packing Checklist -->
+          <div class="lg:col-span-5 bg-white border border-borderwarm rounded-2xl p-5 shadow-sm">
+            <h4 class="text-xs uppercase tracking-wider font-semibold text-sage mb-4">Packing Checklist</h4>
+            <form id="form-add-pack" class="flex gap-2 mb-4">
+              <input type="text" id="pack-text" required placeholder="Add item to pack..." class="flex-1 text-sm bg-linen border border-borderwarm rounded-xl px-3.5 py-2 focus:outline-none focus:border-sage" />
+              <button type="submit" class="px-4 py-2 text-sm font-medium bg-sage hover:bg-sage/90 text-white rounded-xl transition-colors">Add</button>
+            </form>
+            <div class="space-y-2" id="packing-list">
+              ${trip.packing.length === 0 ? `<p class="text-xs text-espresso-muted italic">Your packing list is empty.</p>` : ''}
+              ${trip.packing.map(item => `
+                <div class="flex items-center justify-between gap-2 group py-1.5 px-2 rounded-lg hover:bg-linen/70">
+                  <label class="flex items-center gap-3 flex-1 cursor-pointer">
+                    <input type="checkbox" class="brew-check" ${item.done ? 'checked' : ''} data-pack-toggle="${item.id}" />
+                    <span class="text-sm ${item.done ? 'line-through text-espresso-muted' : 'text-espresso'}">${escapeHtml(item.text)}</span>
+                  </label>
+                  <button data-pack-del="${item.id}" class="opacity-0 group-hover:opacity-100 text-espresso-muted hover:text-caramel p-1 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-delete-trip').addEventListener('click', () => {
+        state.trips = state.trips.filter(t => t.id !== trip.id);
+        state.activeTripId = state.trips[0]?.id || null;
+        saveState();
+        renderTrips();
+      });
+
+      document.getElementById('form-add-itinerary').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const day = document.getElementById('it-day').value.trim();
+        const detail = document.getElementById('it-detail').value.trim();
+        if (!detail) return;
+        trip.itinerary.push({ id: uid('it'), day, detail });
+        saveState();
+        renderTrips();
+      });
+
+      container.querySelectorAll('[data-it-del]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          trip.itinerary = trip.itinerary.filter(i => i.id !== e.currentTarget.dataset.itDel);
+          saveState();
+          renderTrips();
+        });
+      });
+
+      document.getElementById('form-add-pack').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = document.getElementById('pack-text').value.trim();
+        if (!text) return;
+        trip.packing.push({ id: uid('pk'), text, done: false });
+        saveState();
+        renderTrips();
+      });
+
+      container.querySelectorAll('[data-pack-toggle]').forEach(el => {
+        el.addEventListener('change', (e) => {
+          const item = trip.packing.find(p => p.id === e.target.dataset.packToggle);
+          if (item) item.done = e.target.checked;
+          saveState();
+          renderTrips();
+        });
+      });
+
+      container.querySelectorAll('[data-pack-del]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          trip.packing = trip.packing.filter(p => p.id !== e.currentTarget.dataset.packDel);
+          saveState();
+          renderTrips();
+        });
+      });
+    }
+
+    // =========================================================================
+    // COMING UP EVENTS COUNTDOWN
+    // =========================================================================
+    function getNextOccurrence(ev) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const [y, m, d] = ev.date.split('-').map(Number);
+      let occ = new Date(ev.annual ? today.getFullYear() : y, m - 1, d);
+      if (ev.annual && occ < today) {
+        occ = new Date(today.getFullYear() + 1, m - 1, d);
+      }
+      const diffDays = Math.round((occ - today) / (1000 * 60 * 60 * 24));
+      let subtitle = ev.type || '';
+      if (ev.startYear) {
+        const years = occ.getFullYear() - Number(ev.startYear);
+        if (years > 0) {
+          const isBirthday = /birth/i.test(ev.type || '');
+          const suffix = isBirthday ? `turns ${years}` : `${years} ${years === 1 ? 'year' : 'years'}`;
+          subtitle = subtitle ? `${subtitle} · ${suffix}` : suffix;
+        }
+      }
+      return { occ, diffDays, subtitle };
+    }
+
+    function renderUpcomingEvents() {
+      const list = document.getElementById('upcoming-events-list');
+      const toggleBtn = document.getElementById('btn-toggle-all-events');
+      if (!list) return;
+
+      toggleBtn.textContent = showAllEvents ? 'show all' : 'next 90 days';
+
+      const computed = (state.events || [])
+        .map(ev => ({ ...ev, ...getNextOccurrence(ev) }))
+        .filter(ev => ev.diffDays >= 0 && (showAllEvents || ev.diffDays <= 90))
+        .sort((a, b) => a.diffDays - b.diffDays);
+
+      list.innerHTML = '';
+      if (computed.length === 0) {
+        list.innerHTML = `<p class="text-xs text-espresso-muted italic py-2">No upcoming events in this window.</p>`;
+        return;
+      }
+
+      computed.forEach((ev, idx) => {
+        const highlight = idx === 0 && ev.diffDays <= 7;
+        const countdownText = ev.diffDays === 0 ? 'Today' : ev.diffDays === 1 ? 'Tomorrow' : `${ev.diffDays} days`;
+        const dateLabel = ev.occ.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 group transition-colors ${
+          highlight ? 'bg-[#FDE8D7]' : 'hover:bg-linen/80'
+        }`;
+        row.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="text-2xl shrink-0 leading-none">${escapeHtml(ev.emoji || '📅')}</span>
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-espresso truncate">${escapeHtml(ev.title)}</p>
+              <p class="text-[11px] font-mono text-espresso-muted truncate">${escapeHtml(ev.subtitle || 'Upcoming event')}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="text-right">
+              <p class="text-sm font-bold text-espresso leading-tight">${countdownText}</p>
+              <p class="text-[11px] font-mono text-espresso-muted">${dateLabel}</p>
+            </div>
+            <button data-ev-del="${ev.id}" class="opacity-0 group-hover:opacity-100 text-espresso-muted hover:text-caramel p-0.5 transition-all" title="Delete event">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      list.querySelectorAll('[data-ev-del]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          const id = e.currentTarget.dataset.evDel;
+          state.events = state.events.filter(ev => ev.id !== id);
+          saveState();
+          renderUpcomingEvents();
+          showToast('Event removed');
+        });
+      });
+    }
+
+    document.getElementById('btn-toggle-add-event').addEventListener('click', () => {
+      document.getElementById('form-add-event').classList.toggle('hidden');
+    });
+    document.getElementById('btn-cancel-event').addEventListener('click', () => {
+      document.getElementById('form-add-event').classList.add('hidden');
+    });
+    document.getElementById('btn-toggle-all-events').addEventListener('click', () => {
+      showAllEvents = !showAllEvents;
+      renderUpcomingEvents();
+    });
+    document.getElementById('days-streak-summary').addEventListener('click', () => {
+      switchTab('habits');
+    });
+
+    document.getElementById('form-add-event').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const emoji = document.getElementById('ev-emoji').value;
+      const title = document.getElementById('ev-title').value.trim();
+      const type = document.getElementById('ev-type').value.trim();
+      const date = document.getElementById('ev-date').value;
+      const yearRaw = document.getElementById('ev-year').value.trim();
+      const annual = document.getElementById('ev-annual').checked;
+      if (!title || !date) return;
+
+      state.events.push({
+        id: uid('ev'),
+        emoji,
+        title,
+        type,
+        date,
+        startYear: yearRaw ? Number(yearRaw) : null,
+        annual
+      });
+      e.target.reset();
+      document.getElementById('ev-annual').checked = true;
+      document.getElementById('form-add-event').classList.add('hidden');
+      saveState();
+      renderUpcomingEvents();
+      showToast('Event added');
+    });
+
+    // =========================================================================
+    // ACTIVITY HEATMAP, XP / RANKS & HABIT RING
+    // =========================================================================
+    const RANKS = [
+      'Seedling', 'Sprout', 'Sapling', 'Brewer', 'Barista',
+      'Roaster', 'Taster', 'Steward', 'Artisan', 'Voyager',
+      'Pathfinder', 'Sage', 'Master', 'Grandmaster', 'Legend'
+    ];
+    const RING_COLORS = ['#4E84B5', '#D97736', '#4E9A6A', '#8A6CB5', '#C08261', '#6A9A8B'];
+
+    function computeDailyActivityCounts() {
+      const counts = {};
+      const bump = (key, n = 1) => {
+        if (!key) return;
+        counts[key] = (counts[key] || 0) + n;
+      };
+
+      // Days: completed priorities, completed todos, notes
+      Object.entries(state.days || {}).forEach(([dk, day]) => {
+        (day.priorities || []).forEach(p => { if (p.done) bump(dk, 1); });
+        (day.todos || []).forEach(t => { if (t.done) bump(dk, 1); });
+        if ((day.notes || '').trim().length > 0) bump(dk, 1);
+      });
+
+      // Weekly todos: completed dates
+      Object.entries(state.weeklyTodos || {}).forEach(([wk, list]) => {
+        (list || []).forEach(t => {
+          if (t.done) bump(t.doneDate || wk, 1);
+        });
+      });
+
+      // Habits: checked dates
+      (state.habits || []).forEach(h => {
+        Object.entries(h.checks || {}).forEach(([dk, checked]) => {
+          if (checked) bump(dk, 1);
+        });
+      });
+
+      // Transactions: logged entries
+      (state.transactions || []).forEach(tx => {
+        if (tx.date) bump(tx.date, 1);
+      });
+
+      return counts;
+    }
+
+    function renderActivityAndXP() {
+      const counts = computeDailyActivityCounts();
+      const totalActions = Object.values(counts).reduce((a, b) => a + b, 0);
+      const xp = totalActions * 10;
+      const level = Math.floor(xp / 100) + 1;
+      const rankIdx = Math.min(RANKS.length - 1, level - 1);
+      const rankName = RANKS[rankIdx];
+      const levelPct = xp % 100;
+
+      const xpTitle = document.getElementById('xp-rank-title');
+      if (xpTitle) {
+        xpTitle.textContent = rankName;
+        document.getElementById('xp-level-sub').textContent = `Level ${level} · Rank ${rankIdx + 1}/${RANKS.length}`;
+        document.getElementById('xp-total-badge').textContent = `${xp} XP`;
+        document.getElementById('xp-progress-bar').style.width = `${levelPct}%`;
+        document.getElementById('xp-next-label').textContent = `${100 - levelPct} XP to next level`;
+      }
+
+      const today = new Date();
+      const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const start = new Date(end);
+      start.setDate(end.getDate() - 363);
+      start.setDate(start.getDate() - start.getDay());
+
+      const weeks = [];
+      let cur = new Date(start);
+      let activeDays = 0;
+      let bestRun = 0;
+      let curRun = 0;
+
+      while (cur <= end) {
+        const col = [];
+        for (let r = 0; r < 7; r++) {
+          const dk = formatDateKey(cur);
+          const inRange = cur <= end;
+          const cnt = inRange ? (counts[dk] || 0) : -1;
+          if (inRange) {
+            if (cnt > 0) {
+              activeDays++;
+              curRun++;
+              if (curRun > bestRun) bestRun = curRun;
+            } else {
+              curRun = 0;
+            }
+          }
+          col.push({ date: new Date(cur), key: dk, count: cnt });
+          cur.setDate(cur.getDate() + 1);
+        }
+        weeks.push(col);
+      }
+
+      const daysXp = document.getElementById('days-xp-label');
+      const daysStreak = document.getElementById('days-streak-label');
+      if (daysXp && daysStreak) {
+        daysXp.textContent = `Level ${level} · ${rankName} (${xp} XP)`;
+        daysStreak.textContent = `${activeDays} active days · best run ${bestRun}d`;
+      }
+
+      const statsEl = document.getElementById('activity-stats');
+      if (statsEl) {
+        statsEl.textContent = `${totalActions} things done in a year · ${activeDays} active days · best run ${bestRun} days`;
+      }
+
+      const wrap = document.getElementById('activity-heatmap-wrap');
+      if (!wrap) return;
+
+      const colorFor = (c) => {
+        if (c < 0) return 'transparent';
+        if (c === 0) return '#FAF7F2';
+        if (c === 1) return '#DCE8DE';
+        if (c === 2) return '#A6C7AD';
+        if (c <= 4) return '#6FA17C';
+        return '#3D7A5A';
+      };
+
+      let lastMonth = -1;
+      const monthCells = weeks.map(col => {
+        const m = col[0].date.getMonth();
+        if (m !== lastMonth) {
+          lastMonth = m;
+          const label = col[0].date.toLocaleDateString('en-US', { month: 'short' });
+          return `<div class="w-3.5 text-[10px] font-mono text-espresso-muted leading-none overflow-visible whitespace-nowrap">${label}</div>`;
+        }
+        return `<div class="w-3.5"></div>`;
+      }).join('');
+
+      const dayLabels = ['', '', 'Tue', '', 'Thu', '', 'Sat'];
+      const rowsHtml = [0, 1, 2, 3, 4, 5, 6].map(r => {
+        const cells = weeks.map(col => {
+          const item = col[r];
+          if (item.count < 0) return `<div class="w-3.5 h-3.5"></div>`;
+          const border = item.count === 0 ? 'border border-borderwarm/90' : '';
+          const tip = `${item.key}: ${item.count} ${item.count === 1 ? 'action' : 'actions'}`;
+          return `<button type="button" data-hm-key="${item.key}" data-hm-count="${item.count}" title="${tip}"
+            class="heatmap-cell w-3.5 h-3.5 rounded-[3px] ${border}" style="background-color:${colorFor(item.count)}"></button>`;
+        }).join('');
+        return `
+          <div class="flex items-center gap-1">
+            <span class="w-7 text-[10px] font-mono text-espresso-muted text-right pr-1 shrink-0">${dayLabels[r]}</span>
+            ${cells}
+          </div>
+        `;
+      }).join('');
+
+      wrap.innerHTML = `
+        <div class="flex flex-col gap-1">
+          <div class="flex items-center gap-1 mb-0.5 pl-8">${monthCells}</div>
+          ${rowsHtml}
+        </div>
+      `;
+
+      const selEl = document.getElementById('activity-selected-day');
+      wrap.querySelectorAll('[data-hm-key]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.hmKey;
+          const c = btn.dataset.hmCount;
+          if (selEl) selEl.textContent = `Selected ${k}: ${c} completed ${c === '1' ? 'action' : 'actions'}`;
+        });
+      });
+    }
+
+    function renderHabitRing() {
+      const svgWrap = document.getElementById('habit-ring-svg-wrap');
+      const legendWrap = document.getElementById('habit-ring-legend');
+      const gridWrap = document.getElementById('habit-grid-view');
+      if (!svgWrap || !legendWrap || !gridWrap) return;
+
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const habits = state.habits || [];
+
+      if (habits.length === 0) {
+        svgWrap.innerHTML = `<p class="text-xs text-espresso-muted py-6">Add habits above to see your ring.</p>`;
+        legendWrap.innerHTML = '';
+        gridWrap.innerHTML = `<p class="text-xs text-espresso-muted py-6 text-center">Add habits above to see your grid.</p>`;
+        return;
+      }
+
+      let totalPossible = habits.length * now.getDate();
+      let totalChecked = 0;
+      habits.forEach(h => {
+        for (let d = 1; d <= now.getDate(); d++) {
+          const dk = formatDateKey(new Date(year, month, d));
+          if (h.checks[dk]) totalChecked++;
+        }
+      });
+      const pct = totalPossible > 0 ? Math.round((totalChecked / totalPossible) * 100) : 0;
+
+      const size = 210;
+      const cx = size / 2;
+      const cy = size / 2;
+      const maxR = 92;
+      const ringThickness = Math.min(11, Math.floor(48 / Math.max(1, habits.length)));
+      const gap = 3;
+      const startAngleDeg = -90;
+      const sweepPerDay = 300 / daysInMonth;
+
+      const polar = (r, angleDeg) => {
+        const rad = (angleDeg * Math.PI) / 180;
+        return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+      };
+
+      const arcPath = (rOuter, rInner, a1, a2) => {
+        const [x1, y1] = polar(rOuter, a1);
+        const [x2, y2] = polar(rOuter, a2);
+        const [x3, y3] = polar(rInner, a2);
+        const [x4, y4] = polar(rInner, a1);
+        return `M ${x1} ${y1} A ${rOuter} ${rOuter} 0 0 1 ${x2} ${y2} L ${x3} ${y3} A ${rInner} ${rInner} 0 0 0 ${x4} ${y4} Z`;
+      };
+
+      let paths = '';
+      habits.forEach((h, hIdx) => {
+        const rOuter = maxR - hIdx * (ringThickness + gap);
+        const rInner = rOuter - ringThickness;
+        if (rInner < 32) return;
+        const color = RING_COLORS[hIdx % RING_COLORS.length];
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dk = formatDateKey(new Date(year, month, d));
+          const checked = !!h.checks[dk];
+          const isToday = d === now.getDate();
+          const a1 = startAngleDeg + (d - 1) * sweepPerDay + 0.6;
+          const a2 = startAngleDeg + d * sweepPerDay - 0.6;
+          const fill = checked ? color : (d > now.getDate() ? '#F3EDE3' : '#E8E0D5');
+          const stroke = isToday ? '#4A3525' : 'none';
+          paths += `<path d="${arcPath(rOuter, rInner, a1, a2)}" fill="${fill}" stroke="${stroke}" stroke-width="${isToday ? 1 : 0}" opacity="${d > now.getDate() ? 0.45 : 1}"><title>${escapeHtml(h.name)} · ${dk}</title></path>`;
+        }
+      });
+
+      svgWrap.innerHTML = `
+        <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+          ${paths}
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+          <span class="text-xl leading-none mb-0.5">🎯</span>
+          <span class="text-lg font-bold text-espresso leading-none">${pct}%</span>
+          <span class="text-[9px] font-mono uppercase tracking-wider text-espresso-muted mt-0.5">this month</span>
+        </div>
+      `;
+
+      legendWrap.innerHTML = habits.map((h, i) => `
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${RING_COLORS[i % RING_COLORS.length]}"></span>
+          <span class="truncate text-espresso">${escapeHtml(h.name)}</span>
+        </div>
+      `).join('');
+
+      const headerDays = Array.from({ length: daysInMonth }, (_, i) =>
+        `<th class="px-0.5 text-[9px] font-mono text-espresso-muted font-normal">${i + 1}</th>`
+      ).join('');
+      const bodyRows = habits.map((h, i) => {
+        const color = RING_COLORS[i % RING_COLORS.length];
+        const cells = Array.from({ length: daysInMonth }, (_, dIdx) => {
+          const dk = formatDateKey(new Date(year, month, dIdx + 1));
+          const checked = !!h.checks[dk];
+          return `<td><div class="w-3.5 h-3.5 rounded-[3px] border border-borderwarm/70" style="background-color:${checked ? color : '#FAF7F2'}" title="${escapeHtml(h.name)} · ${dk}"></div></td>`;
+        }).join('');
+        return `<tr><td class="pr-2 text-[11px] font-medium text-espresso whitespace-nowrap">${escapeHtml(h.name)}</td>${cells}</tr>`;
+      }).join('');
+
+      gridWrap.innerHTML = `
+        <table class="border-separate border-spacing-0.5">
+          <thead><tr><th></th>${headerDays}</tr></thead>
+          <tbody>${bodyRows}</tbody>
+        </table>
+      `;
+    }
+
+    document.getElementById('btn-mode-ring').addEventListener('click', () => {
+      habitVizMode = 'ring';
+      document.getElementById('habit-ring-view').classList.remove('hidden');
+      document.getElementById('habit-grid-view').classList.add('hidden');
+      document.getElementById('btn-mode-ring').className = 'px-2.5 py-1 rounded-md bg-white text-espresso shadow-sm transition-all';
+      document.getElementById('btn-mode-grid').className = 'px-2.5 py-1 rounded-md text-espresso-muted transition-all';
+    });
+
+    document.getElementById('btn-mode-grid').addEventListener('click', () => {
+      habitVizMode = 'grid';
+      document.getElementById('habit-ring-view').classList.add('hidden');
+      document.getElementById('habit-grid-view').classList.remove('hidden');
+      document.getElementById('btn-mode-grid').className = 'px-2.5 py-1 rounded-md bg-white text-espresso shadow-sm transition-all';
+      document.getElementById('btn-mode-ring').className = 'px-2.5 py-1 rounded-md text-espresso-muted transition-all';
+    });
+
+    // =========================================================================
+    // TAB: WEEK PLANNER
+    // =========================================================================
+    function renderWeek() {
+      const monday = getMonday(weekAnchorDate);
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+
+      document.getElementById('week-title-accent').textContent = monday.toLocaleDateString('en-US', {
+        weekday: 'short', month: 'short', day: 'numeric'
+      });
+      document.getElementById('week-range-sub').textContent =
+        `${monday.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} – ${sunday.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}`;
+      document.getElementById('week-date-picker').value = formatDateKey(monday);
+
+      const grid = document.getElementById('week-grid');
+      grid.innerHTML = '';
+
+      const weekTodos = ensureWeekTodos(monday);
+      let weekTasksTotal = weekTodos.length;
+      let weekTasksDone = weekTodos.filter(t => t.done).length;
+      let habitPossible = state.habits.length * 7;
+      let habitDone = 0;
+
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        const dk = formatDateKey(d);
+        const dayData = state.days[dk] || { todos: [] };
+        const isToday = dk === todayKey;
+
+        const todos = dayData.todos || [];
+        weekTasksTotal += todos.length;
+        weekTasksDone += todos.filter(t => t.done).length;
+        state.habits.forEach(h => { if (h.checks && h.checks[dk]) habitDone++; });
+
+        const dayEvents = (state.events || []).filter(ev => {
+          const [ey, em, ed] = ev.date.split('-').map(Number);
+          return ev.annual ? (em - 1 === d.getMonth() && ed === d.getDate()) : ev.date === dk;
+        });
+
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-2xl p-4 shadow-sm flex flex-col justify-between min-h-[210px] border transition-colors ${
+          isToday ? 'border-caramel ring-1 ring-caramel/40' : 'border-borderwarm'
+        }`;
+        card.innerHTML = `
+          <div>
+            <div class="flex items-baseline justify-between mb-3">
+              <button type="button" data-open-day="${dk}" class="text-2xl font-bold text-espresso hover:text-caramel transition-colors leading-none">${d.getDate()}</button>
+              <span class="text-[10px] font-mono uppercase tracking-wider text-espresso-muted">${d.toLocaleDateString('en-US', { weekday: 'long' })}</span>
+            </div>
+            <div class="space-y-1.5 mb-3">
+              ${dayEvents.map(ev => `<div class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-[#FDE8D7] text-espresso truncate">${escapeHtml(ev.emoji || '📅')} ${escapeHtml(ev.title)}</div>`).join('')}
+              ${todos.map(t => `
+                <label class="flex items-start gap-2 cursor-pointer text-xs group">
+                  <input type="checkbox" class="brew-check mt-0.5" style="width:0.95rem;height:0.95rem;" ${t.done ? 'checked' : ''} data-wk-day="${dk}" data-wk-todo="${t.id}" />
+                  <span class="${t.done ? 'line-through text-espresso-muted' : 'text-espresso'}">${escapeHtml(t.text)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+          <form data-wk-add="${dk}" class="pt-2">
+            <input type="text" placeholder="+ task" class="w-full text-xs bg-linen/70 border border-dashed border-borderwarm rounded-xl px-3 py-1.5 focus:outline-none focus:border-caramel" />
+          </form>
+        `;
+        grid.appendChild(card);
+      }
+
+      const habitPct = habitPossible > 0 ? Math.round((habitDone / habitPossible) * 100) : 0;
+      const summary = document.createElement('div');
+      summary.className = 'bg-sage-soft border border-sage/30 rounded-2xl p-5 flex flex-col justify-between min-h-[210px]';
+      summary.innerHTML = `
+        <p class="text-[10px] font-mono uppercase tracking-wider text-espresso-muted">This Week</p>
+        <div class="space-y-4 my-auto">
+          <div>
+            <p class="text-2xl font-bold text-espresso leading-none">${weekTasksDone}/${weekTasksTotal}</p>
+            <p class="text-[11px] font-mono text-espresso-muted mt-0.5">tasks done</p>
+          </div>
+          <div>
+            <p class="text-2xl font-bold text-espresso leading-none">${habitPct}%</p>
+            <p class="text-[11px] font-mono text-espresso-muted mt-0.5">habits kept</p>
+          </div>
+          <div>
+            <p class="text-2xl font-bold text-espresso leading-none">${state.habits.length}</p>
+            <p class="text-[11px] font-mono text-espresso-muted mt-0.5">active habits</p>
+          </div>
+        </div>
+      `;
+      grid.appendChild(summary);
+
+      grid.querySelectorAll('[data-open-day]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [y, m, d] = btn.dataset.openDay.split('-').map(Number);
+          currentDate = new Date(y, m - 1, d);
+          renderDays();
+          switchTab('days');
+        });
+      });
+
+      grid.querySelectorAll('[data-wk-todo]').forEach(el => {
+        el.addEventListener('change', (e) => {
+          const day = ensureDay(e.target.dataset.wkDay);
+          const item = day.todos.find(t => t.id === e.target.dataset.wkTodo);
+          if (item) item.done = e.target.checked;
+          saveState();
+          renderWeek();
+          renderDays();
+          renderActivityAndXP();
+        });
+      });
+
+      grid.querySelectorAll('[data-wk-add]').forEach(form => {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = form.querySelector('input');
+          const text = input.value.trim();
+          if (!text) return;
+          const day = ensureDay(form.dataset.wkAdd);
+          day.todos.push({ id: uid('todo'), text, done: false });
+          input.value = '';
+          saveState();
+          renderWeek();
+          renderDays();
+        });
+      });
+    }
+
+    document.getElementById('btn-prev-week').addEventListener('click', () => {
+      weekAnchorDate.setDate(weekAnchorDate.getDate() - 7);
+      renderWeek();
+    });
+    document.getElementById('btn-next-week').addEventListener('click', () => {
+      weekAnchorDate.setDate(weekAnchorDate.getDate() + 7);
+      renderWeek();
+    });
+    document.getElementById('btn-this-week').addEventListener('click', () => {
+      weekAnchorDate = new Date();
+      renderWeek();
+    });
+    document.getElementById('week-date-picker').addEventListener('change', (e) => {
+      if (e.target.value) {
+        const [y, m, d] = e.target.value.split('-').map(Number);
+        weekAnchorDate = new Date(y, m - 1, d);
+        renderWeek();
+      }
+    });
+
+    // =========================================================================
+    // TAB: MONTH CALENDAR
+    // =========================================================================
+    function renderMonth() {
+      const year = monthAnchorDate.getFullYear();
+      const month = monthAnchorDate.getMonth();
+      document.getElementById('month-title-name').textContent = monthAnchorDate.toLocaleDateString('en-US', { month: 'long' });
+      document.getElementById('month-title-year').textContent = year;
+
+      const firstDay = new Date(year, month, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const gridStart = new Date(year, month, 1 - startOffset);
+
+      const grid = document.getElementById('month-grid');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < 42; i++) {
+        const d = new Date(gridStart);
+        d.setDate(gridStart.getDate() + i);
+        const dk = formatDateKey(d);
+        const inMonth = d.getMonth() === month;
+        const isToday = dk === todayKey;
+        const dayData = state.days[dk];
+        const todoCount = dayData ? (dayData.todos || []).length : 0;
+        const dotsCount = Math.min(3, todoCount);
+
+        const dayEvents = (state.events || []).filter(ev => {
+          const [ey, em, ed] = ev.date.split('-').map(Number);
+          return ev.annual ? (em - 1 === d.getMonth() && ed === d.getDate()) : ev.date === dk;
+        });
+
+        const cell = document.createElement('div');
+        cell.className = `min-h-[86px] sm:min-h-[96px] p-2 transition-colors ${inMonth ? 'bg-white hover:bg-linen/50' : 'bg-linen/50 text-espresso-muted/50'}`;
+        cell.innerHTML = `
+          <div class="flex items-center justify-between mb-1.5">
+            <button type="button" data-mo-day="${dk}" class="w-6 h-6 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors ${
+              isToday ? 'bg-[#D97736] text-white' : 'hover:bg-parchment'
+            }">${d.getDate()}</button>
+            <div class="flex gap-0.5">
+              ${Array.from({ length: dotsCount }, () => `<span class="w-1.5 h-1.5 rounded-full bg-caramel"></span>`).join('')}
+            </div>
+          </div>
+          <div class="space-y-1">
+            ${dayEvents.slice(0, 2).map(ev => `<div class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#FDE8D7] text-espresso truncate">${escapeHtml(ev.title)}</div>`).join('')}
+            ${todoCount > 0 ? `<div class="text-[10px] font-mono text-espresso-muted truncate px-1">${todoCount} ${todoCount === 1 ? 'task' : 'tasks'}</div>` : ''}
+          </div>
+        `;
+        grid.appendChild(cell);
+      }
+
+      grid.querySelectorAll('[data-mo-day]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [y, m, d] = btn.dataset.moDay.split('-').map(Number);
+          currentDate = new Date(y, m - 1, d);
+          renderDays();
+          switchTab('days');
+        });
+      });
+    }
+
+    document.getElementById('btn-prev-month').addEventListener('click', () => {
+      monthAnchorDate.setMonth(monthAnchorDate.getMonth() - 1);
+      renderMonth();
+    });
+    document.getElementById('btn-next-month').addEventListener('click', () => {
+      monthAnchorDate.setMonth(monthAnchorDate.getMonth() + 1);
+      renderMonth();
+    });
+    document.getElementById('btn-this-month').addEventListener('click', () => {
+      monthAnchorDate = new Date();
+      renderMonth();
+    });
+
+    // =========================================================================
+    // TAB: GOALS & YEAR (DREAM BOARD)
+    // =========================================================================
+    function renderGoals() {
+      document.getElementById('goals-year-label').textContent = new Date().getFullYear();
+      const grid = document.getElementById('dream-board-grid');
+      if (!grid) return;
+
+      const goals = state.goals || [];
+      if (goals.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-xs font-mono text-linen/60 border border-dashed border-linen/20 rounded-2xl">No dreams pinned yet. Click "+ Pin a dream" to add your first goal.</div>`;
+        return;
+      }
+
+      const bgTints = ['from-[#B8D8EE] to-[#8EB89D]', 'from-[#FCE5A2] to-[#F5C67E]', 'from-[#F6D5B0] to-[#DCE8DE]'];
+      grid.innerHTML = goals.map((g, idx) => {
+        let daysLeftHtml = '';
+        if (g.targetDate) {
+          const today = new Date();
+          const target = new Date(g.targetDate);
+          const diff = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+          if (diff >= 0) daysLeftHtml = `<span>⏳ ${diff} days</span>`;
+        }
+        return `
+          <div class="bg-white text-espresso rounded-2xl p-4 shadow-md flex flex-col justify-between gap-3 relative group">
+            <button type="button" data-goal-del="${g.id}" class="opacity-0 group-hover:opacity-100 absolute top-2 right-2 w-6 h-6 rounded-full bg-white/90 text-espresso-muted hover:text-caramel flex items-center justify-center text-xs shadow transition-all" title="Delete goal">✕</button>
+            <div>
+              <div class="h-32 rounded-xl bg-gradient-to-br ${bgTints[idx % bgTints.length]} flex items-center justify-center text-5xl mb-3 shadow-inner">
+                ${escapeHtml(g.emoji || '⭐')}
+              </div>
+              <h4 class="font-bold text-base text-espresso leading-snug">${escapeHtml(g.title)}</h4>
+              ${g.subtitle ? `<p class="text-[11px] font-mono text-espresso-muted mt-0.5">${escapeHtml(g.subtitle)}</p>` : ''}
+            </div>
+            <div class="space-y-2">
+              <div class="h-1.5 bg-parchment rounded-full overflow-hidden">
+                <div class="h-full bg-[#D97736] rounded-full transition-all" style="width:${Math.min(100, Math.max(0, Number(g.progress) || 0))}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] font-mono text-espresso-muted">
+                <span>${Number(g.progress) || 0}%</span>
+                ${daysLeftHtml}
+              </div>
+              ${g.nextStep ? `
+                <div class="bg-linen border border-borderwarm rounded-xl p-2.5">
+                  <p class="text-[9px] font-mono uppercase tracking-wider text-caramel font-semibold">Next Step</p>
+                  <p class="text-xs text-espresso mt-0.5">${escapeHtml(g.nextStep)}</p>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-goal-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.goals = state.goals.filter(g => g.id !== btn.dataset.goalDel);
+          saveState();
+          renderGoals();
+          showToast('Goal removed');
+        });
+      });
+    }
+
+    document.getElementById('btn-toggle-add-goal').addEventListener('click', () => {
+      document.getElementById('form-add-goal').classList.toggle('hidden');
+    });
+
+    document.getElementById('form-add-goal').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('goal-title').value.trim();
+      if (!title) return;
+      state.goals.push({
+        id: uid('goal'),
+        emoji: document.getElementById('goal-emoji').value,
+        title,
+        subtitle: document.getElementById('goal-sub').value.trim(),
+        progress: Number(document.getElementById('goal-progress').value) || 0,
+        nextStep: document.getElementById('goal-next').value.trim(),
+        targetDate: document.getElementById('goal-target').value
+      });
+      e.target.reset();
+      document.getElementById('form-add-goal').classList.add('hidden');
+      saveState();
+      renderGoals();
+      showToast('Dream pinned!');
+    });
+
+    // =========================================================================
+    // TAB: BRAIN DUMP
+    // =========================================================================
+    const DUMP_COLORS = ['#3D7A5A', '#D97736', '#C84B31', '#4E84B5', '#8A6CB5'];
+
+    function renderBrainDump() {
+      const grid = document.getElementById('brain-dump-grid');
+      const countEl = document.getElementById('dump-count');
+      if (!grid || !countEl) return;
+
+      const items = state.brainDump || [];
+      countEl.textContent = `${items.length} ${items.length === 1 ? 'note' : 'notes'}`;
+
+      if (items.length === 0) {
+        grid.innerHTML = `<p class="col-span-full text-xs font-mono text-espresso-muted italic py-6 text-center">Your mind is clear. Type a thought above and press Enter.</p>`;
+        return;
+      }
+
+      grid.innerHTML = items.map(item => `
+        <div class="bg-linen/50 border border-borderwarm rounded-2xl p-4 flex flex-col justify-between gap-3" style="border-top: 3px solid ${item.color || DUMP_COLORS[0]};">
+          <p class="text-sm font-medium text-espresso leading-snug">${escapeHtml(item.text)}</p>
+          <div class="space-y-2">
+            <input type="date" data-dump-date="${item.id}" value="${item.date || ''}" class="w-full text-xs font-mono bg-white border border-borderwarm rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-caramel" />
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-1.5">
+                ${DUMP_COLORS.map(c => `
+                  <button type="button" data-dump-id="${item.id}" data-dump-color="${c}"
+                    class="w-4 h-4 rounded-full transition-transform ${item.color === c ? 'ring-2 ring-offset-1 ring-espresso scale-110' : 'opacity-70 hover:opacity-100'}"
+                    style="background-color:${c}"></button>
+                `).join('')}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-dump-plan="${item.id}" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-white border border-borderwarm hover:bg-parchment text-espresso transition-colors">→ Plan it</button>
+                <button type="button" data-dump-del="${item.id}" class="text-espresso-muted hover:text-caramel p-1 text-xs" title="Delete">✕</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('[data-dump-date]').forEach(el => {
+        el.addEventListener('change', (e) => {
+          const it = state.brainDump.find(x => x.id === e.target.dataset.dumpDate);
+          if (it) { it.date = e.target.value; saveState(); }
+        });
+      });
+
+      grid.querySelectorAll('[data-dump-color]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const it = state.brainDump.find(x => x.id === btn.dataset.dumpId);
+          if (it) { it.color = btn.dataset.dumpColor; saveState(); renderBrainDump(); }
+        });
+      });
+
+      grid.querySelectorAll('[data-dump-plan]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const it = state.brainDump.find(x => x.id === btn.dataset.dumpPlan);
+          if (!it) return;
+          const targetKey = it.date || todayKey;
+          const [ty, tm, td] = targetKey.split('-').map(Number);
+          const weekTodos = ensureWeekTodos(new Date(ty, tm - 1, td));
+          weekTodos.push({ id: uid('todo'), text: it.text, done: false, doneDate: null });
+          state.brainDump = state.brainDump.filter(x => x.id !== it.id);
+          saveState();
+          renderBrainDump();
+          renderDays();
+          renderWeek();
+          showToast(`Moved to week of ${getWeekKey(new Date(ty, tm - 1, td))}`);
+        });
+      });
+
+      grid.querySelectorAll('[data-dump-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.brainDump = state.brainDump.filter(x => x.id !== btn.dataset.dumpDel);
+          saveState();
+          renderBrainDump();
+        });
+      });
+    }
+
+    document.getElementById('form-add-dump').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('input-dump');
+      const text = input.value.trim();
+      if (!text) return;
+      state.brainDump.unshift({
+        id: uid('dump'),
+        text,
+        color: DUMP_COLORS[state.brainDump.length % DUMP_COLORS.length],
+        date: ''
+      });
+      input.value = '';
+      saveState();
+      renderBrainDump();
+    });
+
+    function renderAll() {
+      renderDays();
+      renderWeek();
+      renderMonth();
+      renderGoals();
+      renderBrainDump();
+      renderUpcomingEvents();
+      renderHabits();
+      renderActivityAndXP();
+      renderHabitRing();
+      renderMoney();
+      renderTrips();
+    }
+
+    const _origRenderHabits = renderHabits;
+    renderHabits = function () {
+      _origRenderHabits();
+      renderActivityAndXP();
+      renderHabitRing();
+    };
+
+    switchTab('days');
+    renderAll();
+  </script>
+</body>
+</html>
